@@ -1,0 +1,709 @@
+/* /story-mode page: an illuminated manuscript in the candlelit style of the home section.
+   Tokens, the Cinzel "Story Display" face, the title letters, the divider and the .sm-btn plates
+   come from ../story-mode-section.css and are reused as they are. Every rule here is prefixed
+   smp- (App Router CSS stays global after client navigation, so .sm-* is never redefined).
+   Defaults are the final look: nothing depends on JS to be readable. */
+
+.smp-page {
+  --smp-gold: #ffd9a0;
+  --smp-gem: #ffc27a;
+  --smp-gilt: #c98a4a;
+  --smp-body: rgba(232, 220, 200, 0.78);
+  --smp-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, ui-serif, serif;
+  --smp-display: "Story Display", ui-serif, Georgia, serif;
+  --smp-gutter: 0.7rem;               /* the left margin's width (the marginal notes sit in it) */
+  flex: 1 0 auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  isolation: isolate;
+  /* the text vignette reaches past the column; never a sideways scroll. Both axes `clip`, not hidden:
+     .sm-section's overflow: hidden would make <main> a scroll container and break the stage's sticky title */
+  overflow: clip;
+}
+
+/* the scene layer replaces the section's candle-glow background on this page */
+.smp-page > .sm-section-bg { display: none; }
+.smp-page { background: #0b1830; }
+
+/* ── environment: Draynor under a full moon (WebGL), over a CSS night that shows at once ──
+   .smp-night is the placeholder while the scene loads (the warm study of the hero's first frame, so the
+   canvas cross-fades in without a colour jump) and, with data-state="fallback" (no WebGL2, lost context),
+   the whole look: a moonlit blue sky with stars, the moon's glow, the warm light of the study below. */
+.smp-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.smp-night {
+  position: absolute;
+  inset: 0;
+  /* while loading: the hero's first frame (the study's warm maroon ceiling, amber glow from the tome) */
+  background:
+    radial-gradient(40% 26% at 50% 96%, rgba(255, 170, 80, 0.32), transparent 72%),
+    radial-gradient(30% 60% at 4% 70%, rgba(190, 110, 50, 0.22), transparent 70%),
+    radial-gradient(30% 60% at 96% 70%, rgba(190, 110, 50, 0.22), transparent 70%),
+    linear-gradient(to bottom, #2a0c0c 0%, #3a1410 38%, #2a1610 70%, #120a08 100%);
+}
+.smp-night::before, .smp-night::after { opacity: 0; }
+/* no WebGL2 / lost context: the moonlit night over Draynor, with CSS stars */
+.smp-scene[data-state="fallback"] .smp-night {
+  background:
+    radial-gradient(46% 30% at 50% 100%, rgba(255, 150, 70, 0.22), transparent 70%),
+    radial-gradient(18% 16% at 18% 22%, rgba(220, 232, 255, 0.26), transparent 70%),
+    radial-gradient(48% 40% at 18% 22%, rgba(150, 185, 240, 0.16), transparent 75%),
+    linear-gradient(to bottom, #0d1f45 0%, #1c3a66 46%, #2f5480 72%, #1a2236 100%);
+}
+/* a sparse field of CSS stars (two tiled layers of 1-2 px dots) */
+.smp-night::before,
+.smp-night::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 30% 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 37% 9%, #dfe8ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 61% 27%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 83% 14%, #fff3dc 50%, transparent 51%),
+    radial-gradient(1px 1px at 72% 41%, #dfe8ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 24% 46%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 91% 33%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 48% 52%, #dfe8ff 50%, transparent 51%);
+  background-size: 260px 220px;
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
+}
+.smp-night::after { background-size: 410px 330px; background-position: 120px 60px; }
+.smp-scene[data-state="fallback"] .smp-night::before { opacity: 0.7; }
+.smp-scene[data-state="fallback"] .smp-night::after { opacity: 0.45; }
+.smp-scene-stage { position: absolute; inset: 0; }
+.smp-scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.smp-scene[data-state="live"] .smp-scene-canvas { opacity: 1; }
+.smp-scene[data-state="fallback"] .smp-scene-canvas { display: none; }
+
+/* ── the folio: one flowing column ── */
+.smp-folio {
+  position: relative;
+  z-index: 1;
+  width: min(42rem, 100% - 2.5rem);
+  margin-inline: auto;
+  padding-block: 2rem 6rem;
+  container-type: inline-size;
+  font-family: var(--smp-serif);
+  font-size: 1.075rem;
+  line-height: 1.8;
+  color: var(--smp-body);
+  text-wrap: pretty;
+}
+@media (min-width: 48rem) {
+  .smp-page { --smp-gutter: 3.4rem; }
+  /* ~33em of 1.075rem book serif: 66-72 characters a line */
+  .smp-folio { width: min(36rem, 100% - 9rem); padding-block: 0.5rem 8rem; }
+}
+
+/* ── hero: the first screen is the Wise Old Man's study; the video plays in the tome's window ──
+   This is the in-flow hero (no JS, no WebGL2, phones, touch, reduced motion): title, then the player in
+   its CSS arch, the scene as a backdrop. The title block sits on a soft local vignette (no box). The
+   desktop stage (data-smp-stage, further down) replaces this layout once the scene is live. */
+.smp-hero {
+  --smp-vid: 100%;
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 1.5rem;
+}
+.smp-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: -2rem;
+  width: min(60rem, 140%);
+  height: 30rem;
+  translate: -50% 0;
+  background: radial-gradient(closest-side, rgba(4, 5, 12, 0.72), rgba(4, 5, 12, 0.45) 55%, transparent);
+  pointer-events: none;
+}
+.smp-hero-window { margin-top: 2.25rem; }
+/* phones: the window follows the title; the rest of the first screen shows the tome under it */
+@media (max-width: 47.99rem) { .smp-hero { padding-bottom: 9rem; } }
+@media (min-width: 48rem) {
+  /* fit the title, the window and its caption in the first screen (16:9 + frame + caption ≈ 25rem of chrome) */
+  .smp-hero { --smp-vid: min(54rem, 100vw - 6rem, (100vh - 30.5rem) * 1.7778); }
+  @supports (height: 100svh) {
+    .smp-hero { --smp-vid: min(54rem, 100vw - 6rem, (100svh - 30.5rem) * 1.7778); }
+  }
+  .smp-hero .smp-window {
+    width: max(24rem, var(--smp-vid));
+    margin-inline: calc((100% - max(24rem, var(--smp-vid))) / 2);
+  }
+}
+
+/* a compact title block, so the window gets most of the first screen */
+.smp-hero .smp-head { margin-top: 1.25rem; }
+.smp-hero .sm-title.smp-title { font-size: clamp(2.6rem, 14cqi, 4.6rem); margin-top: 0.9rem; }
+.smp-hero .sm-divider.smp-rule { margin-top: 1rem; }
+@media (min-width: 48rem) and (max-height: 62rem) { .smp-hero .smp-head .sm-divider { display: none; } }
+.smp-hero .smp-standfirst { margin-top: 1rem; }
+.smp-folio { padding-top: 0.5rem; }
+.smp-hero .smp-window { --smp-arch: 1.3rem; margin-top: 0; }
+.smp-hero .smp-caption { margin: 0 0 0.6rem; }
+/* the YouTube link joins the caption row above the window (the space under it belongs to the tome) */
+.smp-hero .smp-caption { align-items: center; }
+.smp-hero .smp-caption .smp-watch {
+  min-height: 44px;
+  margin-block: -0.9rem;
+  font: italic 400 0.92rem/1.2 var(--smp-serif);
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (min-width: 48rem) {
+  .smp-hero .smp-window { --smp-arch: 1.3rem; }
+}
+@media (min-width: 48rem) {
+  .smp-hero .smp-head { margin-top: 0.5rem; }
+  .smp-hero-window { margin-top: auto; padding-top: 0.75rem; }
+  /* room under the window for the tome on its lectern (the backdrop shows it low in the frame) */
+  .smp-hero { padding-bottom: 10rem; }
+}
+@media (min-width: 64rem) {
+  /* one line of standfirst, wider than the column */
+  .smp-hero .smp-standfirst { max-width: none; width: 48rem; margin-inline: calc((100% - 48rem) / 2); font-size: 1.3rem; }
+}
+
+/* in flow (no stage) the CSS arch frames the player; on the desktop stage the 3D window does (below) */
+.smp-hero .smp-caption, .smp-hero .smp-watch { text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.9); }
+
+/* ── desktop stage: data-smp-stage="on" on <main>, set by the scene once it is live (desktop-sized,
+   mouse-driven viewport, motion allowed). The hero becomes a walk through the study and out of the
+   door: a tall scroll range (native scrolling) with the title block held on screen (sticky) until it
+   recedes, and the player pinned to the scrying window in the room. The scene writes the player's
+   transform (a perspective matrix3d) and --smp-anchor-w (its base width, ~1:1 at the hero stop) every
+   frame; --smp-anchor-x / -y say where the window's centre lands at the hero stop (viewport fractions).
+   Without the attribute (no JS, no WebGL2, phones, touch, reduced motion) none of this applies. ── */
+.smp-page[data-smp-stage="on"] .smp-hero {
+  display: block;
+  min-height: 0;
+  height: 210vh;
+  height: 210svh;
+  padding: 0;
+}
+.smp-page[data-smp-stage="on"] .smp-hero::before { display: none; }
+/* the title is centred over the scrying window (--smp-title-x = the window's --smp-anchor-x), on the calm
+   strip of ceiling above it; the Wise Old Man stands left of both. The back link keeps the top-left corner. */
+.smp-page[data-smp-stage="on"] .smp-hero-title {
+  --smp-title-x: 0.66;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  height: 100vh;
+  height: 100svh;
+  /* the content box is centred on --smp-title-x of the viewport */
+  padding: clamp(1.6rem, 6svh, 4rem) 0 0 calc((var(--smp-title-x) * 2 - 1) * 100vw);
+  pointer-events: none;
+}
+.smp-page[data-smp-stage="on"] .smp-hero-title > * {
+  position: relative;
+  width: min(34rem, 46vw);
+  pointer-events: auto;
+}
+/* a soft local vignette behind the title (no box): the ceiling over the window calms under it */
+.smp-page[data-smp-stage="on"] .smp-hero-title::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--smp-title-x) * 100vw - min(28rem, 26vw));
+  top: -14svh;
+  width: min(56rem, 52vw);
+  height: 52svh;
+  background: radial-gradient(closest-side, rgba(4, 5, 12, 0.62), rgba(4, 5, 12, 0.4) 50%, rgba(4, 5, 12, 0.12) 78%, transparent);
+  pointer-events: none;
+}
+.smp-page[data-smp-stage="on"] .smp-hero-title .smp-crumb {
+  position: absolute;
+  left: clamp(1.5rem, 3vw, 3rem);
+  top: clamp(1rem, 3svh, 2rem);
+  width: auto;
+  margin: 0;
+  text-align: left;
+}
+.smp-page[data-smp-stage="on"] .smp-hero-title .smp-head { align-items: center; margin-top: 0; text-align: center; }
+.smp-page[data-smp-stage="on"] .smp-hero-title .sm-title.smp-title { font-size: clamp(3.2rem, min(4.6vw, 7.4svh), 5rem); margin-top: 0; }
+.smp-page[data-smp-stage="on"] .smp-hero-title .sm-divider.smp-rule { display: block; margin-inline: auto; margin-top: 0.9rem; }
+.smp-page[data-smp-stage="on"] .smp-hero-title .smp-standfirst {
+  width: min(26rem, 34vw);
+  max-width: none;
+  margin: 1.3rem 0 0;
+  font-size: clamp(1.2rem, 1.5vw, 1.45rem);
+  text-wrap: balance;
+}
+.smp-page[data-smp-stage="on"] .smp-hero-title :is(.sm-kicker, .sm-subtitle, .smp-back) { text-shadow: 0 1px 2px #000, 0 0 12px rgba(0, 0, 0, 0.9); }
+
+/* the player: fixed at the viewport origin, the scene's matrix3d puts it on the window in the room */
+.smp-page[data-smp-stage="on"] .smp-hero-window {
+  --smp-anchor-x: 0.66;
+  --smp-anchor-y: 0.5;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: var(--smp-anchor-w, 48rem);
+  margin: 0;
+  padding: 0;
+  transform-origin: 0 0;
+}
+.smp-page[data-smp-stage="on"] .smp-hero .smp-window {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  animation: smp-stage-in 0.6s ease both;
+}
+/* the caption hangs over the window, above the 3D frame's rune band (scry.js PAD = 46 base px); the
+   space under the window belongs to the tome and its beam */
+.smp-page[data-smp-stage="on"] .smp-hero .smp-caption { margin: 0 0 40px; }
+.smp-page[data-smp-stage="on"] .smp-hero .smp-window-frame {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.smp-page[data-smp-stage="on"] .smp-hero :is(.smp-keystone, .smp-corner) { display: none; }
+.smp-page[data-smp-stage="on"] .smp-hero .smp-video { border: 0; border-radius: 0; box-shadow: 0 0 24px rgba(0, 0, 0, 0.35); }
+/* short desktop screens: the window sits a little lower so its caption clears the title */
+@media (max-height: 820px) {
+  .smp-page[data-smp-stage="on"] .smp-hero-window { --smp-anchor-y: 0.535; }
+}
+@keyframes smp-stage-in { from { opacity: 0; } }
+
+/* ── later sections: they sit over the moving village. No panel behind the column: every line carries
+   its own soft ink halo (text-shadow), and a light, wide radial vignette (≤ 0.45, feathered over far more
+   than the column) calms the scene behind the text block without hiding it ── */
+.smp-body {
+  position: relative;
+  isolation: isolate;
+  padding-top: 1rem;
+  --smp-ink: 0 1px 2px rgba(3, 5, 14, 0.95), 0 0 6px rgba(5, 8, 20, 0.9), 0 0 14px rgba(5, 8, 20, 0.75), 0 0 28px rgba(5, 8, 20, 0.5);
+}
+.smp-body :is(p, li, .smp-runin, .smp-numeral, .smp-name, .smp-role) { text-shadow: var(--smp-ink); }
+.smp-body .smp-h2 { text-shadow: 0 2px 0 #140904, var(--smp-ink); }
+.smp-body .smp-envoi { text-shadow: 0 2px 0 #140904, var(--smp-ink); }
+.smp-body::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -8rem -50vw -6rem;
+  background: radial-gradient(closest-side, rgba(5, 8, 20, 0.42), rgba(5, 8, 20, 0.3) 45%, rgba(5, 8, 20, 0.12) 75%, transparent);
+  pointer-events: none;
+}
+/* phones: the column is the whole screen, so the vignette is lighter still; the ink halos carry the text */
+@media (max-width: 47.99rem) {
+  .smp-body::before { inset-inline: -1.25rem; background: rgba(5, 8, 20, 0.3); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8rem, #000 calc(100% - 8rem), transparent); mask-image: linear-gradient(to bottom, transparent, #000 8rem, #000 calc(100% - 8rem), transparent); }
+}
+/* the margin note: the same ink halo, no pool behind it */
+.smp-margin { text-shadow: var(--smp-ink); }
+
+/* low specificity, so the classes below can set their own margins */
+:where(.smp-folio) p + p { margin-top: 1.1em; }
+.smp-folio :focus-visible { outline: 2px solid var(--smp-gem); outline-offset: 3px; border-radius: 1px; }
+.smp-folio .sm-btn:focus-visible { outline-width: 2px; }
+
+/* ── rubric back link ── */
+.smp-crumb { text-align: center; }
+.smp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  font: 600 0.72rem/1.2 var(--smp-display);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--sm-amber);
+  text-decoration: none;
+  text-underline-offset: 0.45em;
+  text-decoration-thickness: 1px;
+  transition: color 0.25s;
+}
+.smp-back:hover, .smp-back:focus-visible { color: var(--smp-gold); text-decoration-line: underline; }
+
+/* ── title block ── */
+.smp-head {
+  margin-top: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+@media (min-width: 48rem) { .smp-head { margin-top: 4.5rem; } }
+.sm-title.smp-title { font-size: clamp(2.6rem, 14cqi, 5.5rem); margin-top: 1.1rem; }
+.smp-head .sm-subtitle { font-size: clamp(0.78rem, 3.2cqi, 1.02rem); }
+.sm-divider.smp-rule { margin-inline: auto; margin-top: 1.6rem; }
+
+/* ── standfirst ── */
+.smp-standfirst {
+  max-width: 30ch;
+  margin: 2.4rem auto 0;
+  font: 500 clamp(1.25rem, 4.6cqi, 1.5rem)/1.45 var(--smp-display);
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--smp-gold);
+  text-shadow: 0 2px 0 #140904, 0 0 18px rgba(255, 150, 60, 0.28);
+}
+
+/* ── the window: the video framed as the book's arched window ── */
+.smp-window {
+  --smp-arch: 1.7rem;
+  position: relative;
+  margin: 3rem 0 0;
+}
+@media (min-width: 48rem) { .smp-window { --smp-arch: 2.2rem; } }
+@media (min-width: 80rem) {
+  /* breaks out of the column, centred on it */
+  .smp-window {
+    width: min(56rem, 100vw - 4rem);
+    margin-inline: calc((100% - min(56rem, 100vw - 4rem)) / 2);
+  }
+}
+.smp-window-frame {
+  position: relative;
+  padding: calc(var(--smp-arch) + 0.55rem) 0.55rem 0.55rem;
+  background:
+    radial-gradient(60% 120% at 50% 0%, rgba(255, 171, 94, 0.08), transparent 70%),
+    linear-gradient(180deg, #23170d 0%, #140d08 40%, #0d0806 100%);
+  border: 1px solid rgba(255, 171, 94, 0.5);
+  border-radius: 50% 50% 2px 2px / var(--smp-arch) var(--smp-arch) 2px 2px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 160, 0.16),
+    inset 0 0 0 4px #0c0805,
+    inset 0 0 0 5px rgba(255, 171, 94, 0.16),
+    0 2px 0 #000,
+    0 0 70px -18px rgba(255, 150, 60, 0.45),
+    0 40px 80px -40px #000;
+}
+@media (min-width: 48rem) {
+  .smp-window-frame { padding: calc(var(--smp-arch) + 0.8rem) 0.85rem 0.85rem; }
+}
+/* keystone ornament at the apex of the arch */
+.smp-keystone {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--smp-arch) * 0.32);
+  width: min(7.5rem, 34%);
+  height: auto;
+  translate: -50% 0;
+  overflow: visible;
+}
+.smp-keystone-line { fill: none; stroke: var(--smp-gilt); stroke-width: 1.1; stroke-linecap: round; opacity: 0.75; }
+.smp-keystone-gem {
+  fill: #2a1a0e; stroke: var(--smp-gem); stroke-width: 1.2;
+  filter: drop-shadow(0 0 3px rgba(255, 150, 60, 0.7));
+}
+.smp-keystone-dot { fill: var(--smp-gold); }
+/* gems on the two lower corners */
+.smp-corner {
+  position: absolute;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  rotate: 45deg;
+  background: #2a1a0e;
+  border: 1px solid var(--sm-amber);
+  box-shadow: 0 0 6px rgba(255, 150, 60, 0.6);
+  z-index: 1;
+}
+.smp-corner-bl { left: -5px; }
+.smp-corner-br { right: -5px; }
+
+/* the 16:9 player box: the facade and the iframe both fill it, so nothing shifts */
+.smp-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #07060a;
+  border: 1px solid rgba(255, 171, 94, 0.28);
+  border-radius: 1px;
+  box-shadow: 0 0 0 3px #0c0805, inset 0 0 30px rgba(0, 0, 0, 0.6);
+}
+.smp-video-frame,
+.smp-play {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.smp-play {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: #07060a;
+  cursor: pointer;
+  overflow: hidden;
+}
+.smp-play-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+  filter: brightness(0.72) saturate(0.92);
+  transition: filter 0.4s ease, scale 0.8s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.smp-play-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(closest-side at 50% 50%, rgba(255, 150, 60, 0.1), transparent),
+    radial-gradient(120% 90% at 50% 45%, transparent 45%, rgba(7, 6, 10, 0.78) 100%);
+}
+.smp-play-sigil {
+  position: relative;
+  width: clamp(3.6rem, 13cqi, 5.4rem);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 10px rgba(255, 150, 60, 0.45));
+  transition: filter 0.3s ease, scale 0.3s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.smp-sigil-outer { fill: rgba(18, 11, 7, 0.82); stroke: var(--sm-amber); stroke-width: 1.6; }
+.smp-sigil-inner { fill: none; stroke: rgba(255, 171, 94, 0.35); stroke-width: 1; }
+.smp-sigil-play { fill: var(--smp-gold); stroke: var(--smp-gold); stroke-width: 1.5; stroke-linejoin: round; }
+.smp-play:hover .smp-play-poster,
+.smp-play:focus-visible .smp-play-poster { filter: brightness(0.86) saturate(1); scale: 1.02; }
+.smp-play:hover .smp-play-sigil,
+.smp-play:focus-visible .smp-play-sigil {
+  scale: 1.06;
+  filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 18px rgba(255, 160, 70, 0.9));
+}
+.smp-play:focus-visible { outline: 2px solid var(--smp-gem); outline-offset: -6px; }
+
+.smp-caption {
+  margin-top: 1.1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem 0.6rem;
+  font: 600 0.7rem/1.5 var(--smp-display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  text-align: center;
+  color: rgba(255, 171, 94, 0.85);
+}
+.smp-caption-dot { color: var(--smp-gilt); }
+/* "Watch · title" is one unit; the YouTube link is the other: no literal separator between them, so a
+   wrap never leaves a dangling dot. Phones stack the two as centred lines. */
+.smp-caption-title { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0 0.6rem; text-wrap: balance; }
+.smp-caption { column-gap: 1.4rem; }
+@media (max-width: 47.99rem) {
+  .smp-caption { flex-direction: column; align-items: center; row-gap: 0; letter-spacing: 0.16em; }
+  /* the title alone on one line ("Watch ·" is implied by the player under it) */
+  .smp-caption-title > :nth-child(-n + 2) { display: none; }
+}
+.smp-watch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  font-family: var(--smp-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: rgba(232, 220, 200, 0.7);
+  text-decoration: underline;
+  text-decoration-color: rgba(201, 138, 74, 0.5);
+  text-underline-offset: 0.25em;
+  transition: color 0.25s, text-decoration-color 0.25s;
+}
+.smp-watch:hover { color: var(--smp-gold); text-decoration-color: var(--smp-gem); }
+
+/* ── passages ── */
+.smp-folio > .sm-divider.smp-rule { margin-block: 3.5rem 0; }
+.smp-passage { position: relative; margin-top: 3.5rem; }
+.smp-h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  font: 700 clamp(1.4rem, 5cqi, 1.6rem)/1.2 var(--smp-display);
+  letter-spacing: 0.03em;
+  color: var(--smp-gold);
+  text-shadow: 0 2px 0 #140904, 0 0 14px rgba(255, 150, 60, 0.2);
+}
+.smp-h2-center { justify-content: center; }
+.smp-h2-rune {
+  flex: none;
+  font-size: 0.55em;
+  color: var(--sm-amber);
+  translate: 0 -0.15em;
+  text-shadow: 0 0 8px rgba(255, 150, 60, 0.7);
+}
+
+/* drop cap: three lines tall. initial-letter where supported, a sized float elsewhere */
+.smp-dropcap::first-letter {
+  float: left;
+  margin: 0.06em 0.12em 0 0;
+  font-family: var(--smp-display);
+  font-weight: 700;
+  font-size: 5.3em;
+  line-height: 0.74;
+  color: var(--smp-gem);
+  background: linear-gradient(180deg, #fff3cc 0%, #ffd27a 36%, #ff9a3c 74%, #b84f18 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .smp-dropcap::first-letter {
+    float: none;
+    margin: 0 0.16em 0 0;
+    font-size: inherit;
+    line-height: inherit;
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+  }
+}
+
+/* marginal note: inline under the paragraph on narrow screens, in the left margin on wide ones */
+.smp-margin {
+  margin: 1rem 0 1.1rem;
+  padding-left: 0.9rem;
+  border-left: 1px solid rgba(201, 138, 74, 0.45);
+  font: 600 0.72rem/1.5 var(--smp-display);
+  font-variant-caps: small-caps;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sm-amber);
+}
+.smp-margin + p { margin-top: 0; }
+@media (min-width: 80rem) {
+  .smp-margin {
+    position: absolute;
+    inset-inline-end: calc(100% + var(--smp-gutter) + 1.5rem);
+    width: 9rem;
+    margin: 0;
+    padding: 0.15rem 0.9rem 0.15rem 0;
+    border-left: 0;
+    border-right: 1px solid rgba(201, 138, 74, 0.45);
+    text-align: right;
+  }
+  .smp-margin + p { margin-top: 1.1em; }
+}
+
+/* How it works: Roman-numbered passages with run-in headings, one paragraph after another */
+.smp-passages { list-style: none; margin: 0; padding: 0; }
+.smp-passages li { position: relative; }
+.smp-passages li + li { margin-top: 1.35rem; }
+.smp-numeral {
+  margin-right: 0.55em;
+  font: 700 0.95rem/1 var(--smp-display);
+  letter-spacing: 0.04em;
+  color: var(--sm-amber);
+  text-shadow: 0 0 8px rgba(255, 150, 60, 0.45);
+}
+.smp-runin {
+  display: inline;
+  margin-right: 0.35em;
+  font: 700 0.86rem/1 var(--smp-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--smp-gold);
+}
+.smp-runin-text { display: inline; }
+@media (min-width: 48rem) {
+  /* numerals hang in the margin, the passage text keeps the column edge */
+  .smp-numeral {
+    position: absolute;
+    right: calc(100% + 0.9rem);
+    top: 0.42em;
+    margin: 0;
+    text-align: right;
+  }
+}
+
+/* closing line */
+.smp-envoi {
+  max-width: 26ch;
+  margin: 2.4rem auto 0;
+  font: 500 clamp(1.15rem, 4.2cqi, 1.35rem)/1.5 var(--smp-display);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--smp-gold);
+  text-shadow: 0 2px 0 #140904, 0 0 16px rgba(255, 150, 60, 0.25);
+}
+
+/* centred between its two rune dividers */
+.smp-folio > .smp-envoi + .sm-divider.smp-rule { margin-top: 2.4rem; }
+
+/* colophon: one centred paragraph, like the last leaf of an old book */
+.smp-colophon-block { text-align: center; }
+.smp-colophon {
+  max-width: 34rem;
+  margin-inline: auto;
+  font-style: italic;
+  text-wrap: balance;
+}
+.smp-name {
+  font: 600 1.02em/1 var(--smp-display);
+  font-style: normal;
+  letter-spacing: 0.03em;
+  color: var(--smp-gold);
+}
+a.smp-name {
+  text-decoration: underline;
+  text-decoration-color: rgba(201, 138, 74, 0.55);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+  transition: color 0.25s, text-decoration-color 0.25s, text-shadow 0.3s;
+}
+a.smp-name:hover {
+  color: #fff3cc;
+  text-decoration-color: var(--smp-gem);
+  text-shadow: 0 0 12px rgba(255, 150, 60, 0.5);
+}
+.smp-role { font-style: italic; }
+
+.smp-links {
+  margin-top: 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+.smp-links .sm-btn { max-width: 100%; white-space: normal; text-align: left; line-height: 1.3; }
+@media (max-width: 30rem) {
+  .smp-links .sm-btn { padding-inline: 1rem; letter-spacing: 0.16em; }
+}
+.smp-home { margin-top: 2rem; }
+.smp-home .sm-btn { min-height: 44px; }
+.smp-arrow-back { scale: -1 1; }
+
+/* ── reveals (Reveal.tsx): only "pending" hides, so no JS → everything visible ── */
+.smp-reveal[data-reveal="pending"] { opacity: 0; translate: 0 12px; }
+.smp-reveal[data-reveal="in"] {
+  transition: opacity 0.9s ease, translate 1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smp-scene-canvas { transition: none; }
+  .smp-reveal[data-reveal="pending"] { opacity: 1; translate: none; }
+  .smp-reveal[data-reveal="in"] { transition: none; }
+  .smp-play-poster, .smp-play-sigil { transition: none; }
+  .smp-play:hover .smp-play-poster, .smp-play:focus-visible .smp-play-poster,
+  .smp-play:hover .smp-play-sigil, .smp-play:focus-visible .smp-play-sigil { scale: none; }
+}

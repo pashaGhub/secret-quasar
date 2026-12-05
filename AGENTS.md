@@ -76,14 +76,14 @@ Remove an item here when it is done. Don't list individual projects in this file
 5. Record results in the plan. Lint + build. This file should need no edits — if a rule changed, edit the rule.
 
 ## Project detail pages
-- Route `app/<base>/[slug]/page.tsx` with `generateStaticParams()` over one project list and `dynamicParams = false`;
+- Route `app/[slug]/page.tsx` with `generateStaticParams()` over one project list and `dynamicParams = false`;
   `generateMetadata` per project (title, description, og image). In Next 16 `params` is a Promise — check
   `node_modules/next/dist/docs/` before writing it.
 - Keep one source of truth for project metadata (slug, title, tagline, links, poster, order) used by the home
-  section, the page and metadata, so adding a project is one new entry.
-- URL base: `public/projects/<slug>/` already serves assets at `/projects/<slug>/…`. A page at `/projects/<slug>`
-  would share that path and the `/projects/*` cache rule in `_headers`. Choose the base once with the user
-  (different base, or narrow the rule to asset files) and record the choice here.
+  section, the page and metadata, so adding a project is one new entry: `projects/index.ts` (`hasPage` + a
+  page component in the route's slug map).
+- URL base: top-level `/<slug>` (`app/[slug]/page.tsx`), chosen 2026-12. Assets stay under `/projects/<slug>/`.
+  Slugs must never be `lab`, `projects`, `quasar` or `_next`.
 - A page may reuse the project's engine; give `mount()` options for that. Same rules: `renderSlot`, fallbacks, dispose.
 - Home section links to its page; the page links back to `/#<section-id>`.
 

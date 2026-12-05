@@ -1,0 +1,200 @@
+# Story Mode page: Draynor scene facts (hero = the Wise Old Man's study)
+
+Written 2026-12-04, from the game geometry (top-down / side / perspective rasterisations of the cut, made by node
+scripts; nothing guessed from the wiki). Asset: `public/projects/story-mode/draynor.glb`.
+
+## File
+
+| | |
+|---|---|
+| Source | `C:\Blender\library\environment\draynor_village\draynor_village.glb` (tiles 3070,3236 .. 3104,3266, 35 x 31, game cache rev 242), re-exported 2026-12-04 with `--levels` |
+| Web file | `draynor.glb`: **953 KB** on disk (975,368 bytes; gzip 613 KB, brotli 557 KB), **87,724 triangles, 3 draw calls**, one material, one 720 x 576 PNG atlas (241 KB of the file); re-exported 2026-12-05 with the door handles in `wom_door` and `--decal-offset 0.002` (coplanar faces pushed 2 mm apart: no z-fighting) |
+| Encoding | KHR_mesh_quantization + EXT_meshopt_compression (both *required*): `loader.setMeshoptDecoder(MeshoptDecoder)` from `three/addons/libs/meshopt_decoder.module.js`, as for `scene.glb` |
+| Checked | parsed back with three 0.169 GLTFLoader + MeshoptDecoder in node; decoded geometry rasterised and compared with the source |
+
+Nodes (hide/animate these, never the `__mesh` children, which carry the dequantisation):
+- `draynor` (root; `userData`: `origin_tile`, tile formula, groups)
+  - `ground` -> `ground__mesh`: game plane 0 (terrain, ground floors, furniture), 67,195 triangles
+  - `upper` -> `upper__mesh`: planes 1-3 (upper floors, roofs; the plane-1 floor slab is also the ceiling of the room below), 20,319 triangles
+  - `wom_door` -> `wom_door__mesh`: the Wise Old Man's front door leaf with its two ring handles (54 triangles,
+    X 3088.79-3088.82, Y 3250.93-3251.19, y 3.66-3.86: they stick out past the leaf's faces), 264 triangles; the
+    node sits on the hinge
+
+Material (from GLTFLoader): MeshStandardMaterial, `map` = atlas, `vertexColors` (RGBA, alpha used), `flatShading`
+(no normals, faceted OSRS look), `alphaTest` 0.2, double-sided, metalness 0, roughness 1. Textured faces have white
+vertex colour, untextured faces sample a white atlas cell. Vertex colours are the exporter's values (they already contain
+OSRS's baked shading): keep lighting soft-ish, as with `scene.glb`. Atlas has 8 px wrapped borders, so mipmaps are fine.
+
+## Coordinates
+
+- 1 unit = 1 tile = 1 m. y up. x = east, **-z = north**. Origin = SW corner of tile (3070, 3236) at height 0.
+- Float world-tile point (X, Y) (integer = a tile's SW corner) -> GLB `(X - 3070, h, -(Y - 3236))`.
+  Tile centre (X, Y) -> `(X - 3069.5, h, -(Y - 3235.5))`.
+- Heights are absolute (y), not above ground: the study floor is y 2.5625, the road 2.44-2.47, the market 2.19.
+  Use a downward ray cast on `ground` for anything standing outside.
+- Compass for lights: azimuth 0 = north = -z, 90 = east = +x.
+
+## The Wise Old Man's house (verified)
+
+Two-storey stone house, gable roof with the ridge running east-west (top ~8.2), chimney on the south slope.
+Positions in float world tiles; GLB in brackets.
+
+| What | Where |
+|---|---|
+| Ground-floor room (one room) | X 3087.0-3095.0, Y 3251.0-3256.0 (x 17..25, z -20..-15), inner tiles 3087..3094 x 3251..3255 |
+| Floor / ceiling | y 2.5625 / **y 4.4375 (1.875 m clear)**; the ceiling is the underside of the upstairs carpet (dark red) |
+| Front door | south wall, tile (3088, 3251), faces south onto the grass strip and the road. Opening X 3088.094-3088.898 (0.8 m), sill y 2.617, lintel underside y 4.352 (1.735 m opening) |
+| Door leaf (`wom_door`) | closed in the game. Hinge on the west post at (3088.11, 3251.06) [GLB 18.11, 2.617, -15.06]. `rotation.y = +1.75` (100 deg) opens it **inward** (leaf ends along the west jamb, clear of an aisle camera at x 18.5); negative angles swing it outward |
+| Windows | all are **shuttered solid models, no see-through openings**. Ground floor: north wall at X 3091 and 3093, west wall at Y 3253, east wall at Y 3252. Upstairs: north X 3089 + 3092, south X 3089-3090 + 3092, west Y 3253, east Y 3253. The open door is the only way to see outside |
+| Bookcases | west wall X 3087.1-3087.5 at Y 3252-3254; north wall Y ~3255.5-3256 at X 3089-3091; east wall X 3094 at Y 3253-3254; a freestanding **middle row** X 3089.0-3093.0, Y 3253.0-3254.0 (splits the room into a south and a north half) |
+| Staircase | along the south wall, Y 3251, rising from X 3090 (bottom) eastwards to X ~3093 (top, newel post at ~3092.9); stairwell hole in the ceiling above X 3090-3092, Y 3251 |
+| Other furniture | globe NW corner (3087, 3255); rug X 3087.6-3089.2, Y 3251.3-3254.6; table with papers NE (3092-3093.6, 3254-3255.6); chest (3094, 3252), top y 3.0; papers on the floor (3091, 3252), (3092, 3252); pot (3094, 3255) |
+| Free floor | **aisle** X 3087.5-3089.0 x Y 3251.1-3255.5 (on the rug, between the west bookcases and the middle row); **north corridor** X 3088-3092 x Y 3254.0-3255.5; small pockets at (3089, 3252) and (3093, 3252-3253) |
+| Upstairs (plane 1) | one room over the whole footprint, telescope by the south wall; not needed for the hero |
+
+Debug renders (scratch, may be gone): `C:\Users\pawel\AppData\Local\Temp\claude\s\913064557147\scratchpad\`
+`top_floor.png` (floor plan), `wom_l1.png` (upstairs), `s_section.png` / `n_section.png` (room sections),
+`p2.png` (aisle view, door open), `pA4.png` (hero with placeholder lectern / window / Wise Old Man),
+`out3.png` (house from the market), `moon2.png` (moon from the road).
+
+Other places in the cut: the bank (big grey roof) X 3088-3097, Y 3240-3247, its north wall faces the road; Aggie's
+house X 3083-3088, Y 3256-3261 (north-west of the study, across a 1-tile alley); a house X 3096-3101, Y 3257-3262;
+market square X 3075-3087, Y 3244-3256 with four stalls (3079-3081 x 3252.4-3253.8, 3083-3084.7 x 3249.5-3251.8,
+3075.5-3077 x 3247.8-3249.8, 3079-3080.8 x 3245.4-3246.8) and benches (3084-3086 at Y 3245.5 and 3253.5); the road
+runs east-west at Y ~3247-3249 south of the study and widens into the market; water (river mouth) in the SW corner.
+
+## Roof / upper floors
+
+Solved by the game's own structure: the room has a real ceiling (the plane-1 floor slab, in `upper`), so **an
+interior camera below y ~4.35 never sees or clips the upper floor or roof**, and nothing has to be hidden for the hero
+or for the walk out through the door (the doorway is lower than the ceiling). `upper` is a separate node for the
+cases where hiding it helps (a camera rising through a ceiling, a cut-away, saving draw time): hiding it removes the
+ceiling too, so only hide it when the camera is above ~4.45 or outside looking down. Inside, the stairwell hole
+shows the upstairs room, as in the game.
+
+## Hero (as built, fourth pass 2026-12-05; Wise Old Man re-posed in the adjustments round)
+
+The storyteller layout: the **north corridor seen from its east end, looking west**. Measured by ray casts on
+`ground` (finer than the table above): the middle-row bookcases span x 19.1–22.92 and z −17.15…−17.875 (so the
+corridor between their north face and the north-wall bookcases, z −19.5, is 1.6 m wide and ~5 m deep); the east
+wall's bookcases face x ≈ 24.55; floor papers (5–7 cm) at x 23.12–23.4, z −17.95…−18.15; a writing desk with an
+orrery on the south wall at x ≈ 23–24.8.
+
+| | GLB | note |
+|---|---|---|
+| Camera (hero stop) | (24.25, 3.75, −19.25) | eye 1.19 m; constant horizontal FOV 68.5° (vertical 46.5° at 16:10, 42.2° at 16:9, 54.8° at 4:3); aim solved so the window centre lands at 66 % / 50 % of the viewport (66 %, not 62 %: keeps the north-wall painting out of the right edge) (53.5 % on screens ≤ 820 px tall) |
+| Lectern + tome | (21.88, 2.5625, −18.9), reader side east (`STUDY.lecternFace` (1, 0, 0), `rotation.y −π/2`) | top 0.77 m, as before |
+| Scrying window | centre (21.76, 3.88, −18.9), 1.20 × 0.675 m (y 3.54–4.22) | turned to face the hero camera; ≈ 35 % of the viewport width at every desktop aspect |
+| Wise Old Man | (22.8, 2.5625, −18.27), `rotation.y 3.35` (2026-12-05; was 2.0) | at the east end of the middle row, in near-profile turned toward the window (body ~68°, head ~82° from facing the camera; `neck (0.05, 0.25, 0.04)`), watching the video; his far (left) hand strokes his beard: IK in world.js (`BEARD`, `beardStroke`) solves shoulder_L / elbow_L for 6 points from under the mouth to the beard's tip, hand ~1.5–4 mm off the beard surface, no edge of the hand or forearm through the head; 6.5 s loop (down 3.9 s, up 2.6 s, smoothstep ends), chin lifts a little as the hand goes down, breathing; right arm hangs relaxed; robe 5.4 cm clear of the bookcase's north face (per vertex) |
+| Candles | NE table (23.4, −19.25) beside the camera, out of frame (lights his face), chest (24.45, −16.45), iron stand in the aisle (17.72, −17.15) | the first two drive light slots |
+
+Walk: hero → (23.85, 3.74, −19.0) a step toward the window while turning left to him (the window slides off to the
+right *before* he could pass in front of it: the DOM player is drawn over the canvas) → (24.05, 3.72, −17.5) past
+him (≥ 1.1 m from his head, so he never fades; near fade now 0.3–0.55 m) between the bookcase end and the east wall,
+facing the desk → (22.7, 3.72, −16.5) west along the south half (stairs left, bookcases right, the rug and the aisle
+ahead) → (19.05, 3.76, −16.45) the aisle's foot, turning to the door → (18.5, 3.82, −15.75) the door → `what`.
+See docs/story-mode-page-plan.md "Fourth pass".
+
+## Hero (third pass, superseded)
+
+Camera (18.62, 3.72, −19.72), eye 1.16 m, vertical FOV 42°, window centre (18.25, 3.87, −17.35), 1.30 × 0.731 m at
+66.5 % / 40 %; lectern (18.3, −17.5); Wise Old Man at the foot of the stairs (20.35, −16.45), `rotation.y −1.85`,
+not in the first frame. Walk under the window's lower-right corner, a glance at him, the door.
+
+## Hero (first suggestion, superseded)
+
+Composition "the aisle": camera at the north end of the rug aisle looking south down the aisle to the front door;
+bookcases left (middle row) and right (west wall), the rug leading in, the lectern + tome in the aisle, the scrying
+window above it, the open door with moonlit road behind the window. Checked with perspective renders of the GLB.
+
+| | float tiles (X, Y, y) | GLB |
+|---|---|---|
+| Camera | 3088.35, 3255.70, 4.10 (1.54 m above the floor) | (18.35, 4.10, -19.70) |
+| Target | 3088.35, 3252.60, 3.75 | (18.35, 3.75, -16.60) |
+| FOV | vertical 55 deg at 16:9 (60 deg also works); keep the camera at y <= 4.25 (ceiling 4.4375) | |
+| Lectern | centre 3088.30, 3253.50 on the floor (y 2.5625), top ~y 3.51 (0.95 m), tilted ~15-20 deg toward the camera; must fit the aisle (X 3087.5-3089.0) | (18.30, 2.5625, -17.50) |
+| Tome | `book` hinge on the lectern top, `rotation.y = PI` (its reader side is +Z; the camera is on -Z, north) | (18.30, ~3.53, -17.50) |
+| Scrying window | centre ~3088.30, 3253.45, 3.97; about 1.0 x 0.56 m (top must stay under 4.44) | (18.30, 3.97, -17.45) |
+| Wise Old Man (optional) | 3089.50, 3254.50 in the north corridor, facing the tome: `rotation.y = -0.88` (characters face +Z); left foreground, partly in frame at 55-60 deg | (19.50, 2.5625, -18.50) |
+| Candle light | warm point lights at the lectern (~y 3.6) and on a bookcase shelf; the room is otherwise dark | |
+
+The door is behind the DOM video in this framing; it shows (with the moonlight on the rug) when the camera moves.
+Alternatives looked at and rejected: from the east end looking west (the stair's newel post blocks the left third,
+the south half is only ~1 m wide), from the north corridor looking west (no depth, no door), from the doorway looking
+north (no outside view).
+
+## Onward path (provisional; clear of walls and furniture)
+
+| # | float tiles (X, Y, y) | GLB | note |
+|---|---|---|---|
+| 0 | 3088.35, 3255.70, 4.10 | 18.35, 4.10, -19.70 | hero (first suggestion; as built see "Hero (as built)") |
+| 1 | 3088.45, 3253.40, 4.22 | 18.45, 4.22, -17.40 | over the tome, through the window plane (tome top ~3.6, ceiling 4.44) |
+| 2 | 3088.50, 3251.70, 4.05 | 18.50, 4.05, -15.70 | in front of the door (leaf open inward along x 18.11-18.25) |
+| 3 | 3088.50, 3251.00, 4.00 | 18.50, 4.00, -15.00 | doorway: stay within x 18.25-18.75, y < 4.30 |
+| 4 | 3088.50, 3249.90, 4.00 | 18.50, 4.00, -13.90 | doorstep, grass strip (ground 2.56) |
+| 5 | 3088.00, 3248.60, 3.95 | 18.00, 3.95, -12.60 | on the road (ground 2.47); turn west / south-west: moon over the market |
+| 6 | 3085.50, 3248.70, 3.85 | 15.50, 3.85, -12.70 | road west (ground ~2.38) |
+| 7 | 3083.50, 3247.90, 3.75 | 13.50, 3.75, -11.90 | market edge, south of the stall at 3083-3084.7 x 3249.5-3251.8 |
+| 8 | 3081.80, 3246.40, 3.80 | 11.80, 3.80, -10.40 | market; looking NE (target 18.5, 4.6, -16.5) frames the study's open door, Aggie's house and a stall |
+
+Credits spot for a character (later): (3081.5, 3249.5), ground 2.19 [GLB 11.5, 2.19, -13.5], open floor between
+the stalls; a camera at waypoint 7-8 sees it with the village behind.
+Edges of the cut: ground ends at x 0 (X 3070), z 0 (Y 3236), x 35, z -31. Looking west from the market the edge is
+~10 m away (past the fences): keep cameras looking north/east there, or use fog / darkness at the edges.
+
+## Night: moon and sky
+
+- Moon: **azimuth 215 deg, elevation 20 deg** (SSW): direction to the moon in GLB = (-0.539, 0.342, 0.770). It sits
+  in view from the doorstep and road when looking SW/WSW over the market and the river mouth (checked), and from the
+  market it lights the study's south/west faces head-on. Inside, the moon is not visible (shuttered windows, the
+  door hidden behind the video).
+- Moonlight must not light the interior: without a shadow map a directional light reaches through walls. Either a
+  shadow map covering the house (orthographic, ~12 x 12 m around (18, -16)) or exclude the interior (layers) and fake
+  the door's light patch: a cool spot/rect light from the doorway toward NNE (patch on the rug from the door ~3 m
+  into the aisle, shifted slightly east toward the middle-row bookcases).
+- "Very bright night": cool moon key (blue-white, strong), a light blue-teal hemisphere fill so the village reads
+  clearly, dense star field + a big moon disc with halo; warm candle light only inside the study. The video-studio
+  `night` preset (docs/lighting.md there: moon 150 deg / 34 deg up, indigo key, teal fill, exposure 1.45, bloom) is a
+  starting point; it was made darker than wanted here.
+
+## Characters and props from `scene.glb` (already web-ready)
+
+- `book`: root = spine hinge, rest pose closed (~0.34 x 0.11 x 0.44); open ~0.67 wide; `book__front` opens with
+  `rotation.z = PI*u`, `book__spine` `PI/2*u`, `book__back` static, `book__clasp`, `book__page_turn`, rune glow
+  material `book_rune_glow` (amber emissive). Reader on +Z. 1,240 triangles.
+- `wise_old_man`: 1.664 m, faces +Z, feet at y 0, origin at the tile centre; joints `torso_base`, `neck`, `crown`,
+  `shoulder_L/R` -> `elbow_*` -> `wrist_*`; static `lower_body`; anchors under `neck`. 775 triangles. **No animation
+  clips in the file** (idles are code: `projects/story-mode/engine/wise.js` style). Same 1 unit = 1 tile scale as
+  Draynor, so he fits the room (1.875 m ceiling).
+- `avatar` (Phyce's avatar) is also in `scene.glb` for the later credits section; nothing new exported.
+- Loading `scene.glb` (320 KB) only for the book and the Wise Old Man is acceptable; the other characters, `circle`
+  and `ground` can simply not be added to the scene.
+- Not exported: a lectern. The cache has two ("Lectern" objects 49673, 0.5 x 1.24 x 0.59 m, and 56396; video-studio
+  `scripts/osrs/object.mjs`), but their GLBs use a palette texture and would need converting; a simple wooden lectern
+  built in code (a few boxes, OSRS-flat) is enough for now. Candles likewise (cache objects "Candles" with a
+  flicker animation exist if wanted later).
+
+## Re-running the export
+
+In `D:\Coding\video-studio` (or its worktree), with Java 21 and the patched exporter (see `docs/osrs-cache-pipeline.md`
+there):
+```
+node scripts/osrs/location.mjs --as draynor_village --tiles 3070,3236,3104,3266 --levels --title "Draynor Village (Wise Old Man's house, bank, market)"
+node scripts/osrs/web-export.mjs draynor_village <this repo>/public/projects/story-mode/draynor.glb --name draynor --split wom_door:3088.11,3250.92,3088.9,3251.2:2.62,4.345:3088.11,3251.06 --decal-offset 0.002
+python C:\Blender\scripts\build_catalog.py
+```
+(The first two lines are only needed for a new cut of the library location; to rebuild just the web file run the
+`web-export.mjs` line. The split box's Y range is 3250.92-3251.2, not the leaf's 3251.0-3251.12, so the handles,
+which stick out on both faces, go with the leaf; a narrower box left them floating in the doorway when it opened.
+`--decal-offset 0.002` pushes faces that lie on a coplanar face 2 mm off it; without it the maps on the walls, the
+desk's inlay and drawer handles, the papers on the floor etc. z-fight (flicker) as the camera moves.)
+`web-export.mjs` needs `meshoptimizer` (found in `D:\Coding\video-studio\studio\node_modules`); without it it writes a
+quantised-only GLB without EXT_meshopt_compression (2.5 MB, brotli 641 KB; also loads, but over the 2 MB budget).
+Options: `--colors 16` (uint16 colours: +175 KB raw, +3 KB brotli), `--group`, more `--split` boxes (e.g. a piece of
+furniture to move), `--pad`.
+
+## IP
+
+The geometry and textures are Old School RuneScape game assets (c) Jagex Ltd., extracted from the game cache for this
+fan/portfolio page (the GLB's `asset.copyright` says so). Same footing as the existing Story Mode assets; not for
+redistribution outside the site.

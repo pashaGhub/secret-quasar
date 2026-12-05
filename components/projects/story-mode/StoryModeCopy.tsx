@@ -1,11 +1,13 @@
 // Text column of the Story Mode section. No hooks, so it renders on the server (home page) and in
 // the client lab alike. The real heading is the visually hidden text; the per-letter title is a
 // decorative duplicate that "ignites" each time the book opens (CSS reacts to the scene's data-book).
-const TITLE = "Story Mode";
-const SUBTITLE = "Experience OSRS like never before";
+// Title, tagline and the "Read more" target (the /story-mode page) come from the project list.
+import Link from "next/link";
+import { projectHref, requireProject } from "@/projects";
 
-/** Where "Read more" goes. Placeholder until the project page / plugin page exists. */
-export const READ_MORE_HREF = "https://github.com/phyce/rl-natural-speech";
+const PROJECT = requireProject("story-mode");
+const TITLE = PROJECT.title;
+const SUBTITLE = PROJECT.tagline;
 
 const POINTS = [
   {
@@ -23,7 +25,6 @@ const POINTS = [
 ];
 
 export default function StoryModeCopy() {
-  const external = /^https?:\/\//.test(READ_MORE_HREF);
   return (
     <div className="sm-copy">
       <p className="sm-kicker">RuneLite plugin · Natural Speech</p>
@@ -82,11 +83,7 @@ export default function StoryModeCopy() {
         ))}
       </ul>
 
-      <a
-        className="sm-btn sm-btn-lg sm-readmore"
-        href={READ_MORE_HREF}
-        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      >
+      <Link className="sm-btn sm-btn-lg sm-readmore" href={projectHref(PROJECT)}>
         <svg className="sm-btn-gem" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M6 0.8 L11.2 6 L6 11.2 L0.8 6 Z" />
         </svg>
@@ -95,7 +92,7 @@ export default function StoryModeCopy() {
         <svg className="sm-btn-arrow" viewBox="0 0 20 12" aria-hidden="true">
           <path d="M1 6 H17 M12 1.5 L17.5 6 L12 10.5" />
         </svg>
-      </a>
+      </Link>
     </div>
   );
 }

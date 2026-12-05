@@ -1,0 +1,373 @@
+// The /story-mode page's environment: one fixed, full-viewport WebGL canvas behind the page showing
+// Draynor Village under a very bright full moon. The hero is the Wise Old Man's study: the open tome
+// on a lectern projects a scrying window that hangs in the room (scry.js), and the DOM video player
+// is projected onto that window every frame (anchors.js), so it stays in the house as the camera
+// walks out of the door. Scrolling moves the camera along one path through the village (path.js);
+// stops are DOM sections with data-smp-stop.
+//
+//   root   the fixed, aria-hidden layer. Gets data-state = idle | loading | live | fallback
+//   stage  an empty child the canvas is created in
+//   opts.page  the page element: [data-smp-stop] sections, [data-smp-anchor] / [data-smp-fade] elements.
+//              Gets data-smp-stage="on" while the stage layout runs (desktop, live scene, motion OK):
+//              the hero becomes a walk, the player is world-anchored. Otherwise the page is plain
+//              in-flow content over the scene (phones, touch, reduced motion, no WebGL2, no JS).
+//
+// No WebGL2, a failed load or a lost context → data-state="fallback" (the CSS night stays; no restart).
+// Reduced motion → no camera travel (cross-cuts between the stops' framings), no twinkle or drifting
+// motes, no stage; frames are drawn only when something changes (scroll / resize).
+import * as THREE from 'three';
+import {
+  createRenderer, disposeRenderer, hasWebGL2, isMobile, lazyStart, pixelRatioCap, reducedMotion, renderSlot,
+} from '@/lib/scene';
+import { createSky } from './sky.js';
+import { createLightRig, loadWorld, FOG, STUDY } from './world.js';
+import { createScry } from './scry.js';
+import { createAnchors } from './anchors.js';
+import { createPath, createScrollMap, spring, aimAt, STOP_NAMES } from './path.js';
+
+const TOME_LIGHT = new THREE.Color('#ffa457').multiplyScalar(2.1);
+const WINDOW_LIGHT = new THREE.Color('#ffd6a0').multiplyScalar(1.4);
+const CANDLE_LIGHT = new THREE.Color('#ff9b4a').multiplyScalar(1.5);
+/** the stage layout: desktop-sized, mouse-driven viewports (phones and touch keep the in-flow page) */
+const STAGE_MQ = '(min-width: 900px) and (min-height: 520px) and (hover: hover) and (pointer: fine)';
+/** the camera keeps this horizontal FOV (46° vertical at 16:10, ~41.5° at 16:9), so the hero framing — the
+ * Wise Old Man left, the window centre-right — holds across desktop aspects; vertical 40–78° */
+const HERO_HFOV = 68.5;
+
+/**
+ * @param {HTMLElement} root
+ * @param {HTMLElement} stage
+ * @param {{ page: HTMLElement }} opts
+ * @returns {() => void} dispose (idempotent)
+ */
+export function mountStoryScene(root, stage, { page }) {
+  const disposers = [];
+  let disposed = false;
+  const abort = new AbortController();
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    abort.abort();
+    disposers.reverse().forEach((fn) => { try { fn(); } catch (e) { console.warn('[story-scene] dispose', e); } });
+    stage.replaceChildren();
+  };
+
+  const setStage = (on) => {
+    if (on) page.dataset.smpStage = 'on';
+    else delete page.dataset.smpStage;
+  };
+  disposers.push(() => setStage(false));
+
+  if (!hasWebGL2()) {
+    root.dataset.state = 'fallback';
+    return dispose;
+  }
+  root.dataset.state = 'idle';
+  let onMotion = () => {};
+  const motion = reducedMotion((r) => onMotion(r));
+  disposers.push(() => motion.dispose());
+
+  const boot = () => {
+    if (disposed) return;
+    const mobile = isMobile();
+    let prCap = pixelRatioCap({ desktop: 1.5, mobile: 1.25 });
+    let prScale = mobile ? 0.8 : 1;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'smp-scene-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    stage.append(canvas);
+    root.dataset.state = 'loading';
+
+    let renderer;
+    try {
+      // can still fail after hasWebGL2() (blocklisted GPU, context limit reached)
+      renderer = createRenderer(canvas, { antialias: !mobile, pixelRatio: prCap * prScale });
+    } catch (err) {
+      console.warn('[story-scene] no renderer', err);
+      canvas.remove();
+      root.dataset.state = 'fallback';
+      return;
+    }
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.35;
+    renderer.setClearColor(FOG, 1);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(56, 1, 0.04, 600);
+    camera.rotation.order = 'YXZ';
+    scene.add(camera);
+    disposers.push(() => disposeRenderer(renderer, scene));
+
+    const rig = createLightRig(scene);
+    const sky = createSky(scene, { stars: mobile ? 3600 : 6500, calm: motion.value });
+    const path = createPath();
+    const stopEls = () => STOP_NAMES.map((n) => page.querySelector(`[data-smp-stop="${n}"]`));
+    const scroll = createScrollMap(stopEls);
+    const spr = spring(3.0);
+    const anchors = createAnchors(page, [
+      { name: 'hero-window', center: STUDY.window.center, width: STUDY.window.width, height: STUDY.window.height, room: STUDY.room },
+    ]);
+    const heroWindow = anchors.get('hero-window');
+    let fadeEls = [];
+    const clearFades = () => fadeEls.forEach((el) => {
+      el.style.removeProperty('opacity');
+      el.style.removeProperty('translate');
+      el.style.removeProperty('visibility');
+      el.inert = false;
+    });
+    disposers.push(() => { anchors.clear(); clearFades(); });
+    const stageMq = matchMedia(STAGE_MQ);
+    let staged = false;
+
+    let world = null;
+    let scry = null;
+    let running = false, raf = 0, last = 0, lost = false, time = 0, firstFrame = false, lastFade = -1;
+    const P = new THREE.Vector3(), T = new THREE.Vector3(), heroT = new THREE.Vector3();
+    let vw = 1, vh = 1, sizedW = 0, sizedH = 0, sizedPR = 0;
+
+    // --- size, FOV, the stage switch and the hero aim (layout time only: every DOM read is here)
+    const layout = () => {
+      vw = Math.max(1, root.clientWidth);
+      vh = Math.max(1, root.clientHeight);
+      prCap = pixelRatioCap({ desktop: 1.5, mobile: 1.25 });     // devicePixelRatio can change (zoom, other monitor)
+      const pr = prCap * prScale;
+      // setSize clears the canvas: only when something really changed
+      if (vw !== sizedW || vh !== sizedH || pr !== sizedPR) {
+        sizedW = vw; sizedH = vh; sizedPR = pr;
+        renderer.setPixelRatio(pr);
+        renderer.setSize(vw, vh, false);
+      }
+      const aspect = vw / vh;
+      // a constant horizontal FOV (HERO_HFOV); tall / portrait screens are capped at 78° vertical
+      const vFromH = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HERO_HFOV / 2)) / aspect));
+      camera.fov = THREE.MathUtils.clamp(vFromH, 40, 78);
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+
+      // the stage runs only with a live scene, motion allowed and a desktop-sized, mouse-driven viewport
+      const nextStage = !!world && firstFrame && !lost && !motion.value && stageMq.matches;
+      if (nextStage !== staged) {
+        staged = nextStage;
+        setStage(staged);
+        if (!staged) { anchors.clear(); clearFades(); lastFade = -1; }
+      }
+      anchors.bind();
+      fadeEls = [...page.querySelectorAll('[data-smp-fade]')];
+      scroll.measure();
+      if (!world) return;
+
+      camera.position.copy(path.pos.points[0]);
+      if (staged && heroWindow?.el) {
+        // where the window's centre lands at the hero stop: CSS decides (viewport fractions)
+        const cs = getComputedStyle(heroWindow.el);
+        const fx = parseFloat(cs.getPropertyValue('--smp-anchor-x')) || 0.6;
+        const fy = parseFloat(cs.getPropertyValue('--smp-anchor-y')) || 0.45;
+        aimAt(camera, STUDY.window.center, fx * 2 - 1, 1 - fy * 2, heroT);
+        anchors.orient('hero-window', camera);          // head-on at the hero stop: no skew, drawn 1:1
+        anchors.size('hero-window', camera, vw, vh);
+      } else {
+        // in-flow page (phones, reduced motion): the scene is a backdrop; the tome low in the frame
+        aimAt(camera, world.pagesPoint, 0, -0.35, heroT);
+      }
+      path.setHeroTarget(heroT);
+    };
+
+    // --- per-frame
+    const frame = (dt) => {
+      if (!world || lost) return;
+      const calm = motion.value;
+      if (!calm) time += dt;
+      const target = scroll.progress(scrollY);
+      const prog = calm ? Math.round(target) : spr.step(target, dt);
+      path.sample(path.uAt(prog), P, T);
+      const ov = root.__smpScene?.override;
+      if (ov) { P.copy(ov.p); T.copy(ov.t); if (ov.fov && camera.fov !== ov.fov) { camera.fov = ov.fov; camera.updateProjectionMatrix(); } }
+      camera.position.copy(P);
+      camera.lookAt(T);
+      camera.updateMatrixWorld();
+
+      // world-anchored DOM (the player), from the same camera matrices as this frame's render
+      anchors.update(camera, vw, vh, staged ? 1 : 0);
+      // the scrying window: a world object; shown with the player (stage only)
+      const a = staged ? heroWindow.alpha : 0;
+      scry.update(time, heroWindow, world.pagesPoint, a, renderer.getPixelRatio(), vw, vh, a);
+      // the title block recedes as the walk begins (raw scroll: it answers at once)
+      if (staged) {
+        const k = THREE.MathUtils.smoothstep(scrollY / vh, 0.03, 0.4);
+        if (k !== lastFade) {
+          lastFade = k;
+          for (const el of fadeEls) {
+            el.style.opacity = (1 - k).toFixed(3);
+            el.style.translate = `0 ${(-k * 48).toFixed(1)}px`;
+            el.style.visibility = k > 0.995 ? 'hidden' : '';
+            el.inert = k > 0.6;
+          }
+        }
+      }
+
+      // lights: tome (flickers), window spill, candles
+      const fl = calm ? 1 : 0.9 + 0.06 * Math.sin(time * 7.3) + 0.04 * Math.sin(time * 13.1 + 1.3);
+      const s = rig.slots;
+      s[0].pos.copy(STUDY.lectern).addScaledVector(STUDY.lecternFace, 0.25);
+      s[0].pos.y += 1.05;
+      s[0].color.copy(TOME_LIGHT).multiplyScalar(fl);
+      s[0].range = 4.2;
+      s[1].pos.copy(scry.lightPos);
+      s[1].color.copy(WINDOW_LIGHT).multiplyScalar(a);
+      s[1].range = 3.2;
+      // every flame flickers; the first two candles (the lit ones, see world.js) also drive a light slot
+      const cs = world.candles;
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i];
+        const f = calm ? 1 : 0.88 + 0.08 * Math.sin(time * (8 + i * 2.3) + i) + 0.04 * Math.sin(time * 17.0 + i * 3);
+        c.flame.scale.set(0.09 * (0.95 + 0.1 * f), 0.16 * f, 1);
+        if (i < 2) {
+          s[2 + i].pos.copy(c.light);
+          s[2 + i].color.copy(CANDLE_LIGHT).multiplyScalar(f);
+          s[2 + i].range = 3.4;
+        }
+      }
+      const u = world.mats.village.userData.u;
+      for (let i = 0; i < s.length; i++) u.uLR.value[i] = s[i].range;
+      rig.sync();
+      world.tomeGlow.material.opacity = 0.5 * fl;
+      world.wise?.near(P);
+      world.wise?.update(time);
+      sky.update(time, camera, renderer.getPixelRatio());
+
+      renderer.render(scene, camera);
+      if (!firstFrame && !lost) {
+        firstFrame = true;
+        root.dataset.state = 'live';
+        // the stage needs a drawn scene: switch it on now (re-lays out and redraws at once)
+        layout();
+        frame(0);
+      }
+    };
+
+    // --- adaptive resolution: drop the pixel ratio when frames are slow, raise it again when fast
+    let acc = 0, accN = 0;
+    const adapt = (ms) => {
+      acc += ms; accN++;
+      if (accN < 45) return;
+      const avg = acc / accN;
+      acc = 0; accN = 0;
+      const next = avg > 22 ? prScale * 0.85 : avg < 13 && prScale < 1 ? prScale * 1.08 : prScale;
+      const clamped = THREE.MathUtils.clamp(next, 0.5, 1);
+      if (Math.abs(clamped - prScale) > 0.01) { prScale = clamped; layout(); }
+    };
+
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop);
+      const ms = last ? now - last : 16;
+      last = now;
+      if (ms < 250) adapt(ms);          // a resize clears the canvas: do it before this frame's render
+      frame(Math.min(0.1, ms / 1000));
+    };
+    // reduced motion: one frame per change (scroll, resize), no loop
+    let pending = 0;
+    const requestFrame = () => {
+      if (pending || !running || lost) return;
+      pending = requestAnimationFrame(() => { pending = 0; frame(0); });
+    };
+    const start = () => {
+      if (running || lost) return;
+      running = true;
+      if (motion.value) { requestFrame(); return; }
+      last = 0;
+      raf = requestAnimationFrame(loop);
+    };
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(pending);
+      pending = 0;
+    };
+    disposers.push(stop);
+    onMotion = (calm) => {
+      sky.setCalm(calm);
+      layout();                          // reduced motion turns the stage off (and back on)
+      // the spring was not stepped in calm mode: start it where the page is, no long glide
+      if (!calm) spr.set(scroll.progress(scrollY));
+      if (!running) return;
+      stop();
+      start();
+    };
+
+    const onScroll = () => { if (motion.value) requestFrame(); };
+    addEventListener('scroll', onScroll, { passive: true });
+    disposers.push(() => removeEventListener('scroll', onScroll));
+
+    // ResizeObserver runs after this frame's rAF callbacks: redraw at once, or the cleared canvas is painted
+    const ro = new ResizeObserver(() => { layout(); if (world && !lost) frame(0); });
+    const onStageMq = () => { layout(); if (world && !lost) frame(0); };
+    stageMq.addEventListener('change', onStageMq);
+    disposers.push(() => stageMq.removeEventListener('change', onStageMq));
+    ro.observe(root);
+    ro.observe(page);
+    disposers.push(() => ro.disconnect());
+
+    // devicePixelRatio changes (browser zoom, another monitor) without a CSS resize
+    let dprMq = null;
+    const onDpr = () => { armDpr(); layout(); if (world && !lost) frame(0); };
+    const armDpr = () => {
+      dprMq?.removeEventListener('change', onDpr);
+      dprMq = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+      dprMq.addEventListener('change', onDpr);
+    };
+    armDpr();
+    disposers.push(() => dprMq?.removeEventListener('change', onDpr));
+
+    const onLost = (e) => {
+      e.preventDefault();
+      lost = true;
+      stop();
+      root.dataset.state = 'fallback';     // no restart after a lost context
+      layout();                            // stage off: the page goes back to its in-flow layout
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+    disposers.push(() => canvas.removeEventListener('webglcontextlost', onLost));
+
+    layout();
+    loadWorld(scene, rig, { signal: abort.signal })
+      .then((w) => {
+        if (disposed || !w) return;
+        if (lost) return;                // context lost while loading: stay on the fallback (dispose frees it)
+        world = w;
+        scry = createScry(scene, w.glow, { calm: motion.value });
+        layout();
+        spr.set(scroll.progress(scrollY));
+        // compile while the CSS night still shows, then take the render slot
+        renderer.compile(scene, camera);
+        // dev-only handle for inspection from the console
+        if (process.env.NODE_ENV !== 'production') root.__smpScene = {
+          THREE, scene, camera, renderer, world, path, anchors,
+          snap() { spr.set(scroll.progress(scrollY)); frame(0); },   // skip the spring (headless checks)
+          /** max distance (px) between the DOM player's corners (its computed matrix3d) and the engine's projected quad */
+          anchorError(name = 'hero-window') {
+            const it = anchors.get(name);
+            if (!it?.el || !it.shown) return null;
+            const m = new DOMMatrix(getComputedStyle(it.el).transform);
+            const H = it.W * (it.def.height / it.def.width);
+            let err = 0;
+            [[0, 0], [it.W, 0], [it.W, H], [0, H]].forEach(([u, v], k) => {
+              const p = m.transformPoint(new DOMPoint(u + it.offX, v + it.offY, 0, 1));
+              err = Math.max(err, Math.hypot(p.x / p.w - it.corners[k].x, p.y / p.w - it.corners[k].y));
+            });
+            return err;
+          },
+        };
+        const slot = renderSlot(root, { name: 'story-scene', start, stop });
+        disposers.push(() => slot.release());
+        if (!slot.active) frame(0);
+      })
+      .catch((err) => {
+        if (disposed) return;
+        console.error('[story-scene] failed to load', err);
+        stop();
+        root.dataset.state = 'fallback';
+      });
+  };
+  disposers.push(lazyStart(root, boot, '0px'));
+  return dispose;
+}
