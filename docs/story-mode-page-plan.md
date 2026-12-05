@@ -718,3 +718,32 @@ line is bigger and centred on the sheet (font 0.064 x width, was 0.06; top paddi
 in, the orrery mostly out. The desk anchor is `passive` (anchors.js): hidden by opacity / pointer-events only, so
 screen readers keep the line at every scroll position (it was inert away from the desk). The second sentence's
 warm glow is a touch stronger (0.5 em at 0.75). The reduced-motion CSS for the stage is kept as a guard (commented).
+
+### 'Map' stop: glowing ink on the game's treasure map (2026-12-05)
+
+The user's words: text "With Story Mode quests stop being in your way and become the way itself.", place "map on the
+wall beside the doors". A first build hung a newly drawn map of Draynor there with the sentence along a curved route;
+rejected ("do not create a new map, reuse original assets in this scene") and removed (its texture, sheet, pins,
+light constants and `map-route.js`). Approved design, "option 2": the sentence glows on the game's own small treasure
+map by the door in the scrying window's amber magic, in two lines placed round its drawings (compass star, skull,
+dashed route), and the map's own dashed route lights up dash by dash as the second line lands.
+
+- **Text**: real page text, once on the page (the 'what' paragraph no longer repeats the sentence), pinned to the
+  sheet's free right half (anchor `map-page`); the desk's ink wipe and pace, glowing amber instead of brown ink,
+  each word hot and pale at first, settling to an ember glow. Off the stage it is a second standfirst line.
+- **Route**: 3D (`map-glow.js`), exactly on the game's five dashes, so it can never slide off the drawing.
+- **Camera**: walk west along the south half past the stair foot, stop in front of the map (door casing and the
+  moonlit doorway at the right edge), rest while it writes, a sideways step west turning to the door, out to 'what'.
+- Measurements, keys, timings and checks: docs/story-mode-draynor-notes.md "'Map' stop".
+
+Results: checked at 1440 x 900 (hero and desk unchanged; approach with the blank map and the doorway; mid-writing;
+both lines written with the route glowing; the step to the door; the 'what' stop with its residents unchanged),
+1920 x 1080 at the map, 390 px (no stage: the in-flow line). Capitals ≈ 20 px at 1440 x 900 (x-height ≈ 14 px,
+Cinzel "W" ≈ 32 px), ≈ 27 px at 1920 x 1080; contrast of the lettering against the lit sheet ≈ 6:1. Lint and build
+pass. Not checked: frame rate on real hardware; how the `screen` blend looks on every GPU / browser.
+
+Review fixes (2026-12-05): the lettering's light on the sheet down to a third (x 0.25: at x 0.9 the sheet turned
+orange-tan and the text lost contrast); the route's glow calmer (hold 0.38, core x 0.6) and its halos ending at each
+dash so they no longer pile up where dashes meet; the map stop 7 cm closer (0.88 m from the wall: capitals 22 px
+nominal, 19-21.6 px on screen at 1440 x 900, the doorway still at the right edge); the walk past the stair foot
+mid-aisle and the gaze before it turned a little right; the dev camera override restores the FOV when cleared.

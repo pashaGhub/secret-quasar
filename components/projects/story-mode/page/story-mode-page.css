@@ -299,7 +299,9 @@
 .smp-desk { margin-top: 2.4rem; }
 .smp-desk .smp-standfirst { margin-top: 0; }
 .smp-ink-s { display: inline; }
-.smp-page[data-smp-stage="on"] .smp-desk { height: 140vh; height: 140svh; margin: 0; }
+/* 0.45 of rest at the desk, then the walk west to the map (four path segments: kept no quicker than the old walk
+   from the desk to the door) */
+.smp-page[data-smp-stage="on"] .smp-desk { height: 175vh; height: 175svh; margin: 0; }
 .smp-page[data-smp-stage="on"] .smp-desk-page {
   --smp-ink-col: #2a170a;
   position: fixed;
@@ -365,6 +367,80 @@
   .smp-page[data-smp-stage="on"] .smp-ink-w { clip-path: none; opacity: 1; }
   .smp-page[data-smp-stage="on"] [data-smp-ink="on"] :is(.smp-ink-w, .smp-ink-s2) { transition: none; }
 }
+/* ── the treasure map by the front door (third stop). In flow (default) the sentence is a second standfirst line
+   under the desk's. On the desktop stage the element is pinned to the free right half of the game's treasure map
+   on the study's south wall (scene: anchors 'map-page', a vertical quad x 19.33–19.61, y 3.77–4.235, drawn ~1:1
+   at the stop; --smp-anchor-w = its projected width there). Line 1 sits in the top band, right of the compass
+   star; line 2 lower down, right of the dashed route (positions are fractions of the quad, measured from the
+   map's drawings: world.js STUDY.map). The words write themselves like the desk's ink, but in the scrying
+   window's amber magic: each word comes in hot and pale and settles to a soft ember glow (no box, no plate).
+   The route's dashes glow in 3D (map-glow.js) as the second line lands. ── */
+.smp-map { margin-top: 1.2rem; }
+.smp-map .smp-standfirst { margin-top: 0; }
+.smp-map-s, .smp-map-row { display: inline; }
+/* 0.5 of rest at the map, then the step to the open door and out to the street */
+.smp-page[data-smp-stage="on"] .smp-map { height: 105vh; height: 105svh; margin: 0; }
+.smp-page[data-smp-stage="on"] .smp-map-page {
+  --smp-mw: var(--smp-anchor-w, 24rem);
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: var(--smp-mw);
+  aspect-ratio: 280 / 465;
+  margin: 0;
+  transform-origin: 0 0;
+  /* the glow adds light to the dark sheet, as the scrying window's runes do (additive-like) */
+  mix-blend-mode: screen;
+}
+.smp-page[data-smp-stage="on"] .smp-map-line {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  /* the desk's hand: the book italic, a Cinzel initial */
+  font: italic 500 calc(var(--smp-mw) * 0.098) / 1.16 "Palatino Linotype", Palatino, "Book Antiqua", var(--smp-serif);
+  letter-spacing: 0.005em;
+  text-align: left;
+  text-wrap: nowrap;
+  white-space: nowrap;
+  color: #ffc77e;
+  text-shadow:
+    0 0 0.04em rgba(255, 214, 150, 0.9),
+    0 0 0.22em rgba(255, 140, 50, 0.65),
+    0 0 0.7em rgba(255, 110, 30, 0.38);
+  -webkit-font-smoothing: antialiased;
+}
+.smp-page[data-smp-stage="on"] .smp-map-s { position: absolute; display: block; }
+.smp-page[data-smp-stage="on"] .smp-map-row { display: block; }
+/* line 1: the top band, from just right of the compass star (x 19.60) */
+.smp-page[data-smp-stage="on"] .smp-map-s1 { left: 3.5%; top: 1.5%; }
+/* line 2: right of the route's middle (x 19.515, y 4.03 down), over the long crack */
+.smp-page[data-smp-stage="on"] .smp-map-s2 { left: 34%; top: 44%; }
+.smp-page[data-smp-stage="on"] .smp-map-line .smp-ink-cap {
+  font: 600 1.22em/1 var(--smp-display);
+  font-style: normal;
+  margin-right: 0.03em;
+  color: #ffd9a0;
+}
+/* each word comes in hot and pale and settles to the ember amber (after the ink wipe, .smp-ink-w) */
+.smp-page[data-smp-stage="on"] [data-smp-ink="on"] .smp-map-line .smp-ink-w {
+  animation: smp-ember 1.4s ease-out var(--d, 0s) both;
+}
+@keyframes smp-ember {
+  from {
+    color: #fff4dc;
+    text-shadow:
+      0 0 0.05em rgba(255, 244, 220, 1),
+      0 0 0.3em rgba(255, 170, 80, 0.9),
+      0 0 0.9em rgba(255, 120, 40, 0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smp-page[data-smp-stage="on"] [data-smp-ink="on"] .smp-map-line .smp-ink-w { animation: none; }
+}
+
 /* the rune divider that followed the old standfirst would float over the walk to the street */
 .smp-page[data-smp-stage="on"] .smp-body > .smp-rule:first-child { display: none; }
 

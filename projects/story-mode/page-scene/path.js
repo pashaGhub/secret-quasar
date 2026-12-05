@@ -1,7 +1,7 @@
 // The camera's one continuous path through the Draynor cut, driven by scroll.
 //
 // Keyframes are camera position + look target in GLB metres. Some keyframes are "stops" bound to DOM
-// sections (data-smp-stop="hero" | "desk" | "what" | "how" | "envoi" | "credits"): when that section's top
+// sections (data-smp-stop="hero" | "desk" | "map" | "what" | "how" | "envoi" | "credits"): when that section's top
 // reaches ~38% of the viewport, the camera arrives at its stop; a stop element with data-smp-hold="<k>" keeps
 // the camera there for k more viewport heights of scrolling (a rest), then it walks on. Between stops the camera eases along a
 // centripetal Catmull-Rom spline; the page scrolls natively (no scroll-jacking) and the camera follows
@@ -13,7 +13,8 @@
 // Old Man at the east end of the middle-row bookcase (the window, and the DOM player pinned to it, slides
 // off to the right and is left behind the bookcase), steps up to the writing desk on the south wall (the
 // 'desk' stop: tips down onto the parchment, whose line is DOM text pinned to it, and rests there), goes west
-// along the south half of the room and turns left out of the door. The 'what' stop is the street outside (the residents, the moon), a slow drift west
+// along the south half of the room to the treasure map by the door (the 'map' stop: the sentence writes itself
+// on it and its route lights up) and turns right, out of the door. The 'what' stop is the street outside (the residents, the moon), a slow drift west
 // along it and a turn toward the market. ALL LATER KEYFRAMES ('how', 'envoi', 'credits') ARE PROVISIONAL,
 // kept clear of walls (doorway x 18.09-18.90, lintel y 4.35; study ceiling 4.44) and of the residents.
 import * as THREE from 'three';
@@ -33,8 +34,14 @@ export const KEYS = [
   // leaving: the head lifts and turns right, over the orrery to the stair top (an in-between gaze, so the turn
   // to the west is spread over the walk instead of a whip pan); the page slides off the bottom-left of the frame
   { p: V(23.55, 3.95, -16.4), t: V(21.9, 3.55, -15.75) },
-  { p: V(22.7, 3.72, -16.5), t: V(18.2, 3.66, -16.35) },                          // the south half: stairs left, middle-row bookcase right, the rug and the aisle ahead
-  { p: V(19.05, 3.76, -16.45), t: V(18.15, 3.86, -12.6) },                        // the aisle's foot: turning left to the door
+  { p: V(22.7, 3.72, -16.5), t: V(18.6, 3.8, -15.85) },                           // the south half: stairs left, middle-row bookcase right; the gaze down the aisle, drifting left toward the map by the door
+  { p: V(20.5, 3.79, -16.58), t: V(19.25, 3.92, -15.1) },                           // past the stair's foot (mid-aisle, between its side and the bookcase), the map ahead-left
+  // --- 'map' (2026-12-05): the game's own treasure map on the south wall between the stair foot and the door.
+  // The camera stops in front of it (0.88 m from it, the sheet ~8° off square-on, ~60% of the frame width, left of centre),
+  // the door casing and the open door's moonlit view at the right edge, and rests (data-smp-hold) while the
+  // sentence writes itself on the map and its dashed route lights up
+  { stop: 'map', p: V(19.645, 3.82, -15.88), t: V(19.36, 4.02, -15.0) },
+  { p: V(19.1, 3.82, -15.88), t: V(18.75, 3.92, -13.0) },                          // a step west, turning right to the open door
   { p: V(18.5, 3.82, -15.75), t: V(18.5, 3.92, -11.5) },                          // in front of the open door, aimed through its middle
   // --- 'what' (as built 2026-12-05): through the door the sky opens with the moon in the middle of the frame;
   // a step to the left lands on the street: moon top-left over the trees, the three residents right of centre

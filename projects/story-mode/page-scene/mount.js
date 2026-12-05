@@ -21,6 +21,7 @@ import {
 } from '@/lib/scene';
 import { createSky } from './sky.js';
 import { createLightRig, loadWorld, FOG, STUDY, PARCHMENT_LIGHT, PARCHMENT_FLICKER } from './world.js';
+import { createMapGlow } from './map-glow.js';
 import { createScry } from './scry.js';
 import { loadResidents } from './residents.js';
 import { createAnchors } from './anchors.js';
@@ -29,6 +30,9 @@ import { createPath, createScrollMap, spring, aimAt, KEYS, STOP_NAMES } from './
 const TOME_LIGHT = new THREE.Color('#ffa457').multiplyScalar(2.1);
 const WINDOW_LIGHT = new THREE.Color('#ffd6a0').multiplyScalar(1.4);
 const CANDLE_LIGHT = new THREE.Color('#ff9b4a').multiplyScalar(1.5);
+/** the map's glowing lettering lighting its sheet: the scrying window's amber, short range (subtle) */
+const MAP_LIGHT = new THREE.Color('#ff9e4d').multiplyScalar(0.25);
+const MAP_LIGHT_RANGE = 0.7;
 /** the stage layout: desktop-sized, mouse-driven viewports (phones and touch keep the in-flow page) */
 const STAGE_MQ = '(min-width: 900px) and (min-height: 520px) and (hover: hover) and (pointer: fine)';
 /** the camera keeps this horizontal FOV (46° vertical at 16:10, ~41.5° at 16:9), so the hero framing — the
@@ -115,22 +119,41 @@ export function mountStoryScene(root, stage, { page }) {
         facing: [0.22, 0.42], room: STUDY.room,
         passive: true,     // plain text: hidden by opacity only, so screen readers keep it on every scroll position
       },
+      // the sentence on the treasure map by the door: the free right half of the game's sheet on the south wall,
+      // facing north into the room (its reading direction is the default, up × normal ≈ west: screen right for a
+      // camera looking south). Only from in front of it: seen obliquely, the sheet's curled outer panel and
+      // the door casing would come between it and the camera (the DOM is drawn over the canvas)
+      {
+        name: 'map-page', center: STUDY.map.text.center, width: STUDY.map.text.width, height: STUDY.map.text.height,
+        normal: STUDY.map.text.normal, room: STUDY.room, passive: true,
+        facing: [0.72, 0.9],
+      },
     ]);
     const heroWindow = anchors.get('hero-window');
     const deskPage = anchors.get('desk-page');
+    const mapPage = anchors.get('map-page');
     const deskKey = KEYS.find((k) => k.stop === 'desk');
-    const deskI = STOP_NAMES.indexOf('desk');
-    // the ink: the line writes itself once the camera has (nearly) arrived at the desk (CSS transitions,
-    // started by data-smp-ink="on"); it is wiped again only when the camera goes back to the hero
-    let inked = false;
-    const setInk = (on) => {
-      inked = on;
-      const el = deskPage?.el;
+    const mapKey = KEYS.find((k) => k.stop === 'map');
+    // the ink: a stop's text writes itself once the camera has (nearly) arrived there (CSS transitions, started
+    // by data-smp-ink="on"); it is wiped again only when the camera goes back most of the way to the stop before
+    // (`t0`: the wall clock when it started, s, as the CSS transitions run: the map's route lights as its second
+    // line lands)
+    const inks = [
+      { item: deskPage, i: STOP_NAMES.indexOf('desk'), on: false, el: null, t0: 0 },
+      { item: mapPage, i: STOP_NAMES.indexOf('map'), on: false, el: null, t0: 0 },
+    ].filter((k) => k.item && k.i > 0);
+    const mapInk = inks.find((k) => k.item === mapPage);
+    /** when the map's route starts to light, s after its ink starts (the markup's timing: data-smp-route) */
+    let routeAt = 0;
+    const setInk = (ink, on) => {
+      if (on && !ink.on) ink.t0 = performance.now() / 1000;
+      ink.on = on;
+      const el = ink.item.el;
       if (!el) return;
       if (on) el.dataset.smpInk = 'on';
       else delete el.dataset.smpInk;
     };
-    disposers.push(() => setInk(false));
+    disposers.push(() => inks.forEach((k) => setInk(k, false)));
     let fadeEls = [];
     const clearFades = () => fadeEls.forEach((el) => {
       el.style.removeProperty('opacity');
@@ -144,8 +167,9 @@ export function mountStoryScene(root, stage, { page }) {
 
     let world = null;
     let scry = null;
+    let mapGlow = null;
     let residents = null;
-    let running = false, raf = 0, last = 0, lost = false, time = 0, firstFrame = false, lastFade = -1;
+    let running = false, raf = 0, last = 0, lost = false, time = 0, firstFrame = false, lastFade = -1, overridden = false;
     const P = new THREE.Vector3(), T = new THREE.Vector3(), heroT = new THREE.Vector3();
     let vw = 1, vh = 1, sizedW = 0, sizedH = 0, sizedPR = 0;
 
@@ -173,11 +197,15 @@ export function mountStoryScene(root, stage, { page }) {
       if (nextStage !== staged) {
         staged = nextStage;
         setStage(staged);
-        if (!staged) { anchors.clear(); clearFades(); lastFade = -1; setInk(false); }
+        if (!staged) { anchors.clear(); clearFades(); lastFade = -1; inks.forEach((k) => setInk(k, false)); }
       }
-      const prevDeskEl = deskPage?.el;
       anchors.bind();
-      if (deskPage && deskPage.el !== prevDeskEl) { if (prevDeskEl) delete prevDeskEl.dataset.smpInk; if (inked) setInk(true); }
+      for (const k of inks) {
+        if (k.item.el === k.el) continue;
+        if (k.el) delete k.el.dataset.smpInk;
+        k.el = k.item.el;
+        if (k.on) setInk(k, true);
+      }
       fadeEls = [...page.querySelectorAll('[data-smp-fade]')];
       scroll.measure();
       if (!world) return;
@@ -187,6 +215,13 @@ export function mountStoryScene(root, stage, { page }) {
         camera.position.copy(deskKey.p);
         camera.lookAt(deskKey.t);
         anchors.size('desk-page', camera, vw, vh, { min: 280, max: 1400 });
+      }
+      if (staged && mapPage?.el && mapKey) {
+        // the text's base width: its projected width at the map stop (~1:1 there)
+        camera.position.copy(mapKey.p);
+        camera.lookAt(mapKey.t);
+        anchors.size('map-page', camera, vw, vh, { min: 240, max: 1400 });
+        routeAt = parseFloat(mapPage.el.dataset.smpRoute ?? '') || 0;
       }
       camera.position.copy(path.pos.points[0]);
       if (staged && heroWindow?.el) {
@@ -213,21 +248,35 @@ export function mountStoryScene(root, stage, { page }) {
       const prog = calm ? Math.round(target) : spr.step(target, dt);
       path.sample(path.uAt(prog), P, T);
       const ov = root.__smpScene?.override;
-      if (ov) { P.copy(ov.p); T.copy(ov.t); if (ov.fov && camera.fov !== ov.fov) { camera.fov = ov.fov; camera.updateProjectionMatrix(); } }
+      if (ov) {
+        overridden = true;
+        P.copy(ov.p); T.copy(ov.t);
+        if (ov.fov && camera.fov !== ov.fov) { camera.fov = ov.fov; camera.updateProjectionMatrix(); }
+      } else if (overridden) { overridden = false; layout(); }   // the dev override cleared: back to the layout's FOV
       camera.position.copy(P);
       camera.lookAt(T);
       camera.updateMatrixWorld();
 
       // world-anchored DOM (the player), from the same camera matrices as this frame's render
       anchors.update(camera, vw, vh, staged ? 1 : 0);
-      // the desk line writes itself as the camera arrives (and is wiped only back at the hero)
-      if (staged && deskPage?.el) {
-        if (!inked && deskPage.alpha > 0.6 && Math.abs(prog - deskI) < 0.12) setInk(true);
-        else if (inked && prog < deskI - 0.75) setInk(false);
+      // the desk line and the map's route write themselves as the camera arrives (and are wiped only well back
+      // toward the stop before)
+      if (staged) {
+        for (const k of inks) {
+          if (!k.item.el) continue;
+          if (!k.on && k.item.alpha > 0.6 && Math.abs(prog - k.i) < 0.12) setInk(k, true);
+          else if (k.on && prog < k.i - 0.75) setInk(k, false);
+        }
       }
       // the scrying window: a world object; shown with the player (stage only)
       const a = staged ? heroWindow.alpha : 0;
       scry.update(time, heroWindow, world.pagesPoint, a, renderer.getPixelRatio(), vw, vh, a);
+      // the treasure map: its route glows as the second line lands, and the lettering casts a little warm light
+      // on the sheet (from its first word, rising over the writing; 3D, so it stays on the map as the camera
+      // walks on, until the ink is wiped)
+      const inkT = staged && mapInk?.on ? performance.now() / 1000 - mapInk.t0 : -1;
+      mapGlow.update(inkT - routeAt, 1, time);     // set with `world` in the load callback (guarded above)
+      const lamp = inkT > 0 ? THREE.MathUtils.smoothstep(inkT, 0, routeAt + 1) * (0.75 + 0.25 * THREE.MathUtils.smoothstep(inkT - routeAt, 0, mapGlow.duration)) : 0;
       // the title block recedes as the walk begins (raw scroll: it answers at once)
       if (staged) {
         const k = THREE.MathUtils.smoothstep(scrollY / vh, 0.03, 0.4);
@@ -249,9 +298,16 @@ export function mountStoryScene(root, stage, { page }) {
       s[0].pos.y += 1.05;
       s[0].color.copy(TOME_LIGHT).multiplyScalar(fl);
       s[0].range = 4.2;
-      s[1].pos.copy(scry.lightPos);
-      s[1].color.copy(WINDOW_LIGHT).multiplyScalar(a);
-      s[1].range = 3.2;
+      // slot 1: the window's spill, or (the window is far behind by then) the map's lettering
+      if (lamp > a) {
+        s[1].pos.copy(STUDY.map.light);
+        s[1].color.copy(MAP_LIGHT).multiplyScalar(lamp);
+        s[1].range = MAP_LIGHT_RANGE;
+      } else {
+        s[1].pos.copy(scry.lightPos);
+        s[1].color.copy(WINDOW_LIGHT).multiplyScalar(a);
+        s[1].range = 3.2;
+      }
       // every flame flickers; the first two candles (the lit ones, see world.js) also drive a light slot
       const cs = world.candles;
       for (let i = 0; i < cs.length; i++) {
@@ -383,13 +439,14 @@ export function mountStoryScene(root, stage, { page }) {
         if (lost) return;                // context lost while loading: stay on the fallback (dispose frees it)
         world = w;
         scry = createScry(scene, w.glow, { calm: motion.value });
+        mapGlow = createMapGlow(scene, STUDY.map.dashes, STUDY.map.star);
         layout();
         spr.set(scroll.progress(scrollY));
         // compile while the CSS night still shows, then take the render slot
         renderer.compile(scene, camera);
         // dev-only handle for inspection from the console
         if (process.env.NODE_ENV !== 'production') root.__smpScene = {
-          THREE, scene, camera, renderer, world, path, anchors,
+          THREE, scene, camera, renderer, world, path, anchors, mapGlow,
           snap() { spr.set(scroll.progress(scrollY)); frame(0); },   // skip the spring (headless checks)
           /** max distance (px) between the DOM player's corners (its computed matrix3d) and the engine's projected quad */
           anchorError(name = 'hero-window') {

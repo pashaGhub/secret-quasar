@@ -57,6 +57,43 @@ STUDY.desk = {
   candle: new THREE.Vector3(24.65, 3.3438, -15.45),
 };
 STUDY.desk.parchment.right = new THREE.Vector3(-1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), STUDY.desk.parchment.yaw);
+// the map by the front door (the third stop): the game's own treasure map on the south wall, between the door
+// casing (x ≤ 19.125) and the stair foot, measured from the GLB's triangles (untextured, vertex colours):
+// a dark brown sheet x 19.234–19.836, y 3.750–4.242, folded into five vertical panels: the middle one flat
+// (x 19.461–19.609, z −15.004), the two beside it slanting to z −15.031 at x 19.31 / 19.75, the outer two
+// curling out to z −15.117 at the edges. Drawings (screen left = east = larger x, the camera looks south):
+// a compass star (centre 19.672, 4.109; x 19.609–19.727, y 4.047–4.172) top left, a skull and crossbones
+// (x 19.633–19.766, y 3.781–3.937) bottom left, a dashed route of five dashes zig-zagging down the middle
+// (x 19.531–19.625, y 3.766–4.063, `dashes`), a long thin crack (x 19.40–19.52, full height) and a small one
+// (x 19.336–19.44, y 3.83–3.95) on the right. The sentence on it is DOM text pinned to `text` (anchors.js
+// 'map-page'): the free right half, x 19.33–19.61, y 3.77–4.235 (clear of the curled outer panel), a plane
+// fitted to the two panels it lies on (normal turned 6.7° east). Its glowing route is map-glow.js.
+STUDY.map = {
+  text: {
+    center: new THREE.Vector3(19.47, 4.0025, -15.0115),
+    width: 0.28,
+    height: 0.465,
+    normal: new THREE.Vector3(0.117, 0, -0.993).normalize(),
+  },
+  /** the route's dashes, top to bottom; corners [a, b, c, d] in order round the dash: a–b its top end, c–d its
+   * bottom end (the game's quads, 1/128 m grid) */
+  dashes: [
+    [[19.6172, 4.0625, -15.0156], [19.625, 4.0469, -15.0156], [19.5781, 4.0156, -15.0156], [19.5625, 4.0234, -15.0078]],
+    [[19.5625, 4.0156, -15.0078], [19.5781, 4.0078, -15.0156], [19.5859, 3.9609, -15.0156], [19.5703, 3.9688, -15.0078]],
+    [[19.5703, 3.9609, -15.0078], [19.5859, 3.9531, -15.0156], [19.5625, 3.8906, -15.0078], [19.5469, 3.8984, -15.0078]],
+    [[19.5469, 3.8906, -15.0078], [19.5625, 3.8828, -15.0078], [19.5781, 3.8281, -15.0156], [19.5625, 3.8359, -15.0078]],
+    [[19.5625, 3.8281, -15.0078], [19.5781, 3.8203, -15.0156], [19.5469, 3.7656, -15.0078], [19.5313, 3.7734, -15.0078]],
+  ],
+  /** the compass star's four blades (the game's triangles): the route's end, lit after the last dash */
+  star: [
+    [[19.6719, 4.1094, -15.0234], [19.7266, 4.125, -15.0313], [19.7266, 4.0938, -15.0313]],
+    [[19.6875, 4.0469, -15.0234], [19.6563, 4.0469, -15.0234], [19.6719, 4.1094, -15.0234]],
+    [[19.6094, 4.0938, -15.0156], [19.6094, 4.125, -15.0156], [19.6719, 4.1094, -15.0234]],
+    [[19.6563, 4.1719, -15.0234], [19.6875, 4.1719, -15.0234], [19.6719, 4.1094, -15.0234]],
+  ],
+  /** the lettering's light on the sheet (a light slot, mount.js): in front of the text, short range */
+  light: new THREE.Vector3(19.47, 4.0, -15.28),
+};
 /** the room the window is in: the player shows only while the camera is inside it */
 STUDY.room = new THREE.Box3(new THREE.Vector3(17.04, 2.3, -19.96), new THREE.Vector3(24.96, 4.44, -15.1));
 export const FOG = new THREE.Color('#2f5480');

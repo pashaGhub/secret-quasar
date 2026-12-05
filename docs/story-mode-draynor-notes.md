@@ -137,11 +137,79 @@ Camera keys (path.js), in order: hero → (23.85, 3.74, -19.0) → (24.05, 3.72,
 | desk-out | 23.55, 3.95, -16.4 | 21.9, 3.55, -15.75 | the gaze lifts over the orrery to the stair top; the page slides off the bottom-left (DOM fades by depth) |
 
 → then unchanged: (22.7, 3.72, -16.5) the south half → (19.05, 3.76, -16.45) → door → 'what'. Stop order: hero,
-desk, what, how, envoi, credits. Scrolls at 1440 x 900 (measured on the camera): desk arrival 1016 (rest until 1421; the line is fully written
+desk, what, how, envoi, credits. (Keys after desk-out, stop order and scrolls since changed: see "'Map' stop".) Scrolls at 1440 x 900 (measured on the camera): desk arrival 1016 (rest until 1421; the line is fully written
 ~6 s after arrival), page text gone by 1725, in front of the open door 2450, through the doorway (z -15.1) ≈ 2540,
 'what' arrival 2862 (= its stop top 3204 - 0.38 vh).
 Checked by ray casts from the camera to 15 points on the page every 25 px of scroll (500-1800, after the east
 shift): no geometry in front of the page while its DOM text is visible; the Wise Old Man stays well clear (no fade).
+
+## 'Map' stop (as built, 2026-12-05)
+
+The third stop: "the map on the wall beside the doors", the game's OWN treasure map (a newly drawn map was rejected:
+reuse the scene's assets). Measured from the GLB's triangles in the browser (positions with the node transforms;
+the sheet and its drawings are untextured, vertex colours only):
+
+| What | GLB |
+|---|---|
+| Sheet | dark brown (vertex colour ≈ 0.27-0.36), **x 19.234-19.836, y 3.750-4.242** (0.60 x 0.49 m), between the door casing (x ≤ 19.125, 12.5 cm proud) and the stair foot. Five vertical panels: middle flat x 19.461-19.609 at z -15.004; the two beside it slant to z -15.031 at x 19.31 / 19.75; the outer two curl out to z -15.117 at the edges |
+| Compass star | centre (19.672, 4.109), x 19.609-19.727, y 4.047-4.172 (top left on screen: screen left = east) |
+| Skull and crossbones | x 19.633-19.766, y 3.781-3.937 (bottom left; lighter brown 0.44) |
+| Dashed route | five dashes (2 triangles each, dark 0.15, z -15.008 / -15.016, each tilted up to 8 mm across its 1.7 cm width), zig-zagging down x 19.531-19.625, y 3.766-4.063; corners in `STUDY.map.dashes` |
+| Cracks | a long thin one x 19.40-19.52 over the full height, a small one x 19.336-19.44, y 3.83-3.95 (right half) |
+
+Free areas: the top band right of the compass (y > 4.07 reaches west to x 19.60, above the route's top) and the right
+half beside the route (x 19.33-19.52). The curled outer panels are avoided (they stand up to 11 cm in front of the
+text plane and would cover DOM text from oblique views).
+
+- **Text** (DOM, anchor `map-page`, `passive`): quad centre (19.47, 4.0025, -15.0115), 0.28 x 0.465 m (x 19.33-19.61,
+  y 3.77-4.235), normal (0.117, 0, -0.993) = a plane fitted to the two panels it lies on (≤ ~8 mm off the folded
+  sheet). Base width at the stop 329 px at 1440 x 900 (was 303 before the review's closer stop). Book italic (Palatino) 500 at 0.098 x
+  width (32.2 px at 1440 x 900; capitals 22 px nominal, 19-21.6 px on screen after the upward look's foreshortening), line-height 1.16, Cinzel initial "W" (1.22 em). Line 1 "With Story
+  Mode quests / stop being in your way" at left 3.5 % / top 1.5 % of the quad (starts just west of the compass, x
+  19.60, y 4.23-4.16); line 2 "and become / the way itself." at left 34 % / top 44 % (just west of the route, x 19.515,
+  y 4.03-3.97, over the long crack). Colour #ffc77e with a three-step amber text-shadow (0.04 / 0.22 / 0.7 em),
+  `mix-blend-mode: screen` over the canvas (adds light like the scrying window's additive frame); each word comes in
+  hot (#fff4dc, stronger glow) and settles over 1.4 s (`smp-ember`), after the desk's clip-path ink wipe.
+- **Route glow** (3D, `map-glow.js`, 1 draw call, additive, depth-tested, no depth write): per dash a flat quad
+  round the game's corners plus a 1.4 cm halo margin, 1.5 mm in front of the dash's most proud corner (a quad on the
+  corners themselves dipped behind the tilted dash and let dark slivers through); the shader takes the signed
+  distance to the game's own quadrilateral in the dash's frame, so the core covers exactly the game's drawing at any
+  camera position. Colours from scry.js (gold 1/0.8/0.5, pale 1/0.93/0.78, glow 1/0.62/0.3); an ember gradient
+  (pale in the middle, deeper gold at the edges). Each dash fills from its top end down in 0.2 s, dashes 0.24 s
+  apart from the top, a flare (0.8) decaying over 0.7 s to a soft hold (0.38, breathing ±6 % at ~0.2 Hz); core x 0.6.
+  The halo stops 3 mm past each dash's ends, so neighbouring dashes' halos do not add up into bright knots (review).
+- **Light**: light slot 1 (the window's spill, unused this far from the hero) moves to (19.47, 4.0, -15.28), colour
+  #ff9e4d x 0.25 (review: x 0.9 turned the whole sheet orange-tan and cost the text contrast), range 0.7 m, rising
+  with the lettering (smoothstep over the writing) and +25 % with the route: the sheet stays dark brown, a faint warmth
+  round the text. No new lamp or furniture.
+- **Timing** (s after the ink starts, wall clock, as the CSS runs): line 1 0.2-2.68, pause 0.5, line 2 3.18-4.62
+  (the desk's pace: 0.09 s + 0.033 s per letter, 0.045 s between words, 0.04 s between rows); the route 4.62-5.78
+  (`data-smp-route` on the anchor carries 4.62 from the markup's timing). The ink (and with it the glow) is wiped
+  only when the camera goes back past progress 1.25 (between desk and map), as at the desk.
+
+Camera keys (path.js), from the desk on:
+
+| Key | p | t | note |
+|---|---|---|---|
+| desk-out (unchanged) | 23.55, 3.95, -16.4 | 21.9, 3.55, -15.75 | |
+| south half | 22.7, 3.72, -16.5 | 18.6, 3.8, -15.85 | (t was 18.2, 3.66, -16.35) the gaze down the aisle, drifting left toward the map |
+| past the stair foot | 20.5, 3.79, -16.58 | 19.25, 3.92, -15.1 | mid-aisle (0.62 m to the stair side, 0.57 m to the bookcase at the narrowest); the map and the open door ahead-left |
+| **map** (stop, `data-smp-hold="0.5"`) | 19.645, 3.82, -15.88 | 19.36, 4.02, -15.0 | eye 1.26 m, 0.88 m from the wall; the sheet ~8° off square-on, ~60 % of the width, vertically centred; door casing and the moonlit doorway (bench, fence, stars) at the right edge |
+| step to the door | 19.1, 3.82, -15.88 | 18.75, 3.92, -13.0 | a sideways step west while the gaze turns right to the doorway |
+| door (unchanged) | 18.5, 3.82, -15.75 | 18.5, 3.92, -11.5 | |
+
+The old "aisle's foot" key (19.05, 3.76, -16.45) is gone (it would have made the camera back away from the map).
+Stop order: hero, desk, map, what, how, envoi, credits. Section heights on the stage: desk 175 svh (was 140: the
+rest, then four path segments to the map), map 105 svh (rest 0.5, then the step to the door and out), 'what' passage
+margins 62 / 95 svh unchanged. Scrolls at 1440 x 900 (after the review fixes, measured on the camera): desk arrival
+1000 (rest to 1440), map arrival 2580 (rest to 3060), map text at 42 % by 3500 and gone by ~3550, through the door
+(z > -15.1) at 3820, 'what' arrival 4110. Everything is written ~5.8 s after the ink starts (it starts just before
+the camera settles at the map).
+Checks (review re-check): closest geometry from the desk to the doorway: 0.33 m to the ceiling just after the desk
+(unchanged keys), ≥ 0.46 m from 1760 on (the aisle past the stair 0.57-0.62 m each side), 0.41 m to the door leaf at
+3760, 0.28 m in the doorway (as before); ray casts from the camera to 15 points on the text quad every 25 px
+of scroll (1450-3800) while it faces the camera (cos ≥ 0.72): nothing in front of it. `anchorError('map-page')`
+≤ 0.05 px. Facing range [0.72, 0.9].
 
 ## 'what' stop (as built, 2026-12-05)
 

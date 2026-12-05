@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import type { Project } from "@/projects";
@@ -56,10 +57,11 @@ const DESK_LINE = [
   ["Story Mode", "lets you", "hear them."],
 ];
 
-/** The ink's timing (s after the camera arrives), worked out once: words, chunk breaths, a beat between sentences. */
-const DESK_INK = (() => {
-  let t = 0.2;
-  return DESK_LINE.map((chunks, si) => {
+/** The ink's timing (s after the camera arrives, from `start`), worked out once: words, chunk breaths, a beat
+ * between sentences (the user's pace for the desk line; the map's sentence uses the same). */
+function inkTiming(lines: string[][], start: number) {
+  let t = start;
+  return lines.map((chunks, si) => {
     if (si > 0) t += 0.5;     // a short pause between the two lines
     const words = chunks.flatMap((c, ci) => {
       if (ci > 0) t += 0.04;  // each line is written in one go
@@ -67,12 +69,65 @@ const DESK_INK = (() => {
         const dur = 0.09 + 0.033 * w.length;
         const d = t;
         t += dur + 0.045;
-        return { w, d, dur };
+        return { w, d, dur, ci };
       });
     });
     return { words, glow: t };
   });
-})();
+}
+const DESK_INK = inkTiming(DESK_LINE, 0.2);
+
+/**
+ * The sentence on the treasure map by the front door (the third stop): two lines, each lettered in two rows (the
+ * chunks) in the free right half of the game's map, in glowing amber. Same pace as the desk line; the map's
+ * dashed route lights as the second line lands (`MAP_ROUTE_AT`, s after the ink starts: the scene reads it from
+ * data-smp-route).
+ */
+const MAP_LINE = [
+  ["With Story Mode quests", "stop being in your way"],
+  ["and become", "the way itself."],
+];
+const MAP_INK = inkTiming(MAP_LINE, 0.2);
+const MAP_ROUTE_AT = MAP_INK[MAP_INK.length - 1].glow;
+
+/** The map's sentence: one in-flow line (a second standfirst) off the stage; on the stage each line is a block
+ * of two rows on the map, written word by word like the desk line, glowing like the scrying window's runes. */
+function MapLine() {
+  return (
+    <p className="smp-standfirst smp-map-line">
+      {MAP_INK.map(({ words }, si) => (
+        <span key={si} className={`smp-map-s smp-map-s${si + 1}`}>
+          {MAP_LINE[si].map((_, ci) => (
+            <span key={ci} className="smp-map-row">
+              {words
+                .map((word, wi) => ({ ...word, wi }))
+                .filter((word) => word.ci === ci)
+                .map(({ w, d, dur, wi }) => (
+                  <Fragment key={wi}>
+                    {wi > 0 && " "}
+                    <span
+                      className="smp-ink-w"
+                      style={{ "--d": `${d.toFixed(2)}s`, "--t": `${dur.toFixed(2)}s` } as React.CSSProperties}
+                    >
+                      {si === 0 && wi === 0 ? (
+                        <>
+                          <span className="smp-ink-cap">{w[0]}</span>
+                          {w.slice(1)}
+                        </>
+                      ) : (
+                        w
+                      )}
+                    </span>
+                  </Fragment>
+                ))}
+            </span>
+          ))}
+          {si < MAP_INK.length - 1 && " "}
+        </span>
+      ))}
+    </p>
+  );
+}
 
 function InkLine() {
   return (
@@ -282,6 +337,17 @@ export default function StoryModePage({ project }: { project: Project }) {
           </div>
         </div>
 
+        {/* the third stop: the treasure map on the wall by the front door (the game's own). On the desktop
+            stage the sentence writes itself on the map in glowing amber (data-smp-anchor: pinned to the sheet
+            in the room) and the map's dashed route lights up as it lands (3D, the scene); the section is the
+            scroll room for the walk there, the rest while it writes (data-smp-hold) and the walk to the door.
+            In flow it is a second standfirst line */}
+        <div className="smp-map" data-smp-stop="map" data-smp-hold="0.5">
+          <div className="smp-map-page" data-smp-anchor="map-page" data-smp-route={MAP_ROUTE_AT.toFixed(2)}>
+            <MapLine />
+          </div>
+        </div>
+
         <div className="smp-body">
           <RuneDivider />
 
@@ -297,9 +363,8 @@ export default function StoryModePage({ project }: { project: Project }) {
               </h2>
               <p className="smp-what-lead">The story is the most important part of the journey.</p>
               <p className="smp-what-text">
-                Quests stop being in your way and become the way. Story Mode is Old School RuneScape
-                played with Natural Speech, a text-to-speech plugin for RuneLite that gives NPCs voices of
-                their own.
+                Story Mode is Old School RuneScape played with Natural Speech, a text-to-speech plugin for
+                RuneLite that gives NPCs voices of their own.
               </p>
             </section>
           </Reveal>
