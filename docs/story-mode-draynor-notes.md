@@ -95,6 +95,96 @@ facing the desk → (22.7, 3.72, −16.5) west along the south half (stairs left
 ahead) → (19.05, 3.76, −16.45) the aisle's foot, turning to the door → (18.5, 3.82, −15.75) the door → `what`.
 See docs/story-mode-page-plan.md "Fourth pass".
 
+## 'Desk' stop (as built, 2026-12-05)
+
+The second stop: "the table under the stairs on the south wall". The staircase rises west → east along the south
+wall from x 20.1 (floor) to x 22.3 (top step 1.69 m, solid blocks: there is no space under it; the stairwell hole
+above x 20.2-21.0); the only table on that wall is the writing desk just east of the stair top, which reads as
+"under the stairs" from the room. Measured by down/up ray casts on the GLB (2 cm steps):
+
+| What | GLB |
+|---|---|
+| Desk top (wood) | **y 3.3438** (0.781 m over the floor), x 23.2-24.8, z -16.01 (front edge) … -15.35; open floor x 22.3-23.2 between it and the stair top |
+| Hutch / back board | z -15.05 … -15.3, top y 3.81 (1.25 m); end posts at x 23.2 and 24.8 (≈1.0 m) |
+| Green leather inlay | 2 mm proud of the wood (y 3.3457), x 23.73-24.39, z -15.93 … -15.43 (0.66 x 0.50 m) |
+| Orrery | west end of the desk, x 23.37-23.73, z -15.45 … -15.85, top y 3.754 (1.19 m) |
+| Drawers | pedestal under the west half; the chest (top 0.53 m, candle on it) stands in front of the east end, x 24.2-24.8, z -16.1 … -16.55 |
+| Clearance | ceiling 1.875 m over the desk (y 4.4375) |
+
+Props (world.js `STUDY.desk`, `buildDeskProps`):
+
+| Prop | GLB | note |
+|---|---|---|
+| Parchment | centre (24.065, 3.3497, -15.69), **0.56 x 0.38 m**, yaw -0.06 rad | on the inlay, 4 mm above it (no z-fighting), 4 cm east of the orrery; short edges curl up 6 mm; read from the north: text runs west (`right` = (-1, 0, 0) turned by the yaw), top edge = far (south) edge |
+| Inkpot + quill | (24.48, 3.3438, -15.66) | quill leans south (up the frame), clear of the page |
+| Candle on a brass dish | (24.65, 3.3438, -15.45) | back-east corner; flame only (no light slot) |
+
+DOM anchor `desk-page`: the parchment's quad, normal up, facing range [0.22, 0.42], `passive` (plain text: hidden
+by opacity 0 + pointer-events none only, never inert / visibility hidden, so screen readers keep it at every scroll
+position); base width at the stop 605 px at 1440 x 900; font 0.064 x that, padding (top, right, left) 0.10 / 0.03 /
+0.07 x width, second sentence indented 0.4 em. At 1440 x 900 the two lines span 85% of the sheet's width (element
+px 42-558 of 605) and sit on the sheet's optical centre in perspective (screen y 510-660 on a sheet spanning
+400-773); screen x 507-1029, word boxes ≈ 52-57 px tall.
+Parchment light (review fix): still unlit (`toneMapped: false`, fixed ink contrast) but multiplied by
+`PARCHMENT_LIGHT` 0.78 (linear) ± `PARCHMENT_FLICKER` 0.035 with the desk candle's flame (mount.js), and the
+texture darkens a little toward the near (north) edge.
+
+Camera keys (path.js), in order: hero → (23.85, 3.74, -19.0) → (24.05, 3.72, -17.5) →
+
+| Key | p | t | note |
+|---|---|---|---|
+| **desk** (stop, rest `data-smp-hold="0.45"`) | 24.08, 4.12, -16.32 | 24.12, 3.38, -15.58 | eye 1.56 m, ~45° down, 1.0 m from the page; 0.32 m under the ceiling; page centre, candle and quill upper left, only a slice of the orrery at the right edge, hutch drawers on top (moved 5-7 cm east in review: was p x 24.03, t x 24.05) |
+| desk-out | 23.55, 3.95, -16.4 | 21.9, 3.55, -15.75 | the gaze lifts over the orrery to the stair top; the page slides off the bottom-left (DOM fades by depth) |
+
+→ then unchanged: (22.7, 3.72, -16.5) the south half → (19.05, 3.76, -16.45) → door → 'what'. Stop order: hero,
+desk, what, how, envoi, credits. Scrolls at 1440 x 900 (measured on the camera): desk arrival 1016 (rest until 1421; the line is fully written
+~6 s after arrival), page text gone by 1725, in front of the open door 2450, through the doorway (z -15.1) ≈ 2540,
+'what' arrival 2862 (= its stop top 3204 - 0.38 vh).
+Checked by ray casts from the camera to 15 points on the page every 25 px of scroll (500-1800, after the east
+shift): no geometry in front of the page while its DOM text is visible; the Wise Old Man stays well clear (no fade).
+
+## 'what' stop (as built, 2026-12-05)
+
+The street outside the study, at the mouth of the market. Ground by ray cast (the paving is y 2.188 there).
+Clear ground measured from the GLB: grass strip z -15..-13.5 (y 2.56), road z -13.5..-11.2 (2.44-2.5) between the
+study's south wall (z -15) and the bank's north edge (z ~-11.2, west eave x ~17.6); the market paving (2.19) west
+of x ~15.5; the bench x 14.0-15.9, z -10.2..-10.8; the stall x 13-14.7, z -13.5..-15.8; trees at (16.0, -7.9) and
+(13.9, -6.7). The moon (az 215°) is hidden by the bank from the street east of x ~19.2 (at z -13.6), so the stop
+sits at x 18.8.
+
+| Resident (`residents.glb` node) | GLB (x, z) | `rotation.y` | note |
+|---|---|---|---|
+| `aggie` (Aggie) | 13.25, -11.18 | 3.04 | nearest the street, faces Ned, three-quarters to the camera; idle offset 1.7 s |
+| `ned` (Ned) | 12.70, -12.14 | 0.80 | talking with her, between her and the street; idle offset 0 |
+| `martin` (Martin the Master Gardener) | 12.07, -13.13 | 0.75 | a step apart by the stall, turned to the pair; idle offset 3.3 s |
+
+Feet: ray cast + 0.045 m (the models' boots reach ~5 cm below their origin). Over the whole loop the swept boxes
+contain no environment triangle above the feet and the characters stay ≥ 0.49 m apart. Gestures (s into the 26 s
+loop): Ned nod 0.5, Aggie laugh 6.2, Martin shrug 11.6, Ned think 16.6, Aggie think 20.4, Martin nod 22.6 (0.35 s
+crossfades). Chat lines (desktop stage only): Ned 0.2 s, Aggie 5.6 s, Martin 11.0 s, Ned 16.4 s, ~4.5 s each, 0.13 m
+text 0.12 m above the head, hidden nearer than ~3 m and beyond ~15 m.
+
+Light for three-lit objects outside: `DirectionalLight` moon key (MOON_DIR, #b9d0ff, 3.4) + fill from
+(0.75, 0.45, -0.5) (#a8bfff, 2.1), both 0 while the camera is inside the study (x 17.04-24.96, z < -14.7, smoothstep
+-15.2..-14.7), plus the shared hemisphere (1.5).
+
+Camera keys (path.js; `t` = look target, az/el = look direction):
+
+| Key | p | az / el | note |
+|---|---|---|---|
+| door (unchanged) | 18.50, 3.82, -15.75 | 180 / 1 | the path passes the doorway at x 18.50-18.67 |
+| **what** (stop, `ease: 0.5`) | 18.80, 3.82, -14.05 | 238 / 3.6 | t (13.72, 4.2, -10.88); eye 1.26 m on the grass strip (the walk's eye height); moon top-left (centre ~19 % / 12 % at 1440 x 900, y 87 / 1080 at 1920 x 1080), residents at ~51-90 % of the width, feet at 88 % (16:10) / 92 % (16:9) of the height, text column on the left |
+| drift | 18.35, 3.82, -13.85 | 240 / 3 | t (13.16, 4.13, -10.86) |
+| drift | 17.85, 3.81, -13.65 | 252 / 2.6 | t (12.71, 4.06, -11.98); the turn begins |
+| turn | 17.20, 3.80, -13.45 | 292 / 2 | t (11.64, 4.02, -15.7); past the residents (they leave the frame on the left) toward the market |
+| how (provisional) | 16.80, 3.80, -13.30 | 310 / 1.4 | t (12.2, 3.94, -17.16); the stall, fence and Aggie's house; residents out of frame |
+| envoi (provisional) | 15.80, 3.80, -12.50 | t (10.6, 3.6, -15.2) | stalls to the north-west |
+| credits (provisional) | 14.80, 3.80, -11.40 | t (18.5, 4.3, -16.2) | looking NE at the study's open door |
+
+The path stays ≥ 1.57 m from the residents. Later stops placed near (12-13.5, -11..-13.5) would walk into them.
+On the stage the 'what' passage has 62 svh before it and 95 svh after it: the drift, then the turn, which is done
+(residents out of frame left) before the centred 'How it works' column reaches the place they stood.
+
 ## Hero (third pass, superseded)
 
 Camera (18.62, 3.72, −19.72), eye 1.16 m, vertical FOV 42°, window centre (18.25, 3.87, −17.35), 1.30 × 0.731 m at

@@ -18,9 +18,17 @@
 // too much of the screen, or the camera leaves the room the quad is in. It is never removed from the
 // DOM (a playing video keeps playing).
 //
-// Def: { name, center: Vector3, width, height, room?: Box3, normal?: Vector3 }
+// Def: { name, center: Vector3, width, height, room?: Box3, normal?: Vector3, right?: Vector3, facing?: [lo, hi], passive?: bool }
 //   normal  facing direction (unit); set later with orient() if omitted
+//   right   the quad's reading direction (+x of the element), for quads lying on a surface (normal = world up),
+//           where "up × normal" is undefined; projected into the quad's plane. The element's top edge is then
+//           normal × right (for a page on a desk read from its near side: the far edge)
+//   facing  cosine range (normal · direction to the camera) over which the element fades in; default
+//           [0.45, 0.7]. A page lying on a desk is seen from above at 30–50°: a lower range suits it
 //   room    the camera must be inside this box for the element to show (a cheap wall test)
+//   passive the element holds no interactive content (plain text): when hidden it only goes transparent and
+//           click-through (opacity 0, pointer-events none), so it stays in the accessibility tree; no inert,
+//           no visibility: hidden
 import * as THREE from 'three';
 
 const _m = new THREE.Matrix4();
@@ -30,7 +38,7 @@ const _corner = new THREE.Vector3();
 
 /**
  * @param {HTMLElement} page
- * @param {Array<{ name: string, center: THREE.Vector3, width: number, height: number, room?: THREE.Box3, normal?: THREE.Vector3 }>} defs
+ * @param {Array<{ name: string, center: THREE.Vector3, width: number, height: number, room?: THREE.Box3, normal?: THREE.Vector3, right?: THREE.Vector3, facing?: number[], passive?: boolean }>} defs
  */
 export function createAnchors(page, defs) {
   const items = defs.map((d) => ({
@@ -54,9 +62,10 @@ export function createAnchors(page, defs) {
   const byName = new Map(items.map((it) => [it.def.name, it]));
 
   const basis = (it) => {
-    // right = up(world) × normal; up = normal × right (no roll)
+    // right = up(world) × normal (no roll), or the given reading direction; up = normal × right
     const n = it.normal;
-    it.right.set(0, 1, 0).cross(n);
+    if (it.def.right) it.right.copy(it.def.right).addScaledVector(n, -it.def.right.dot(n));
+    else it.right.set(0, 1, 0).cross(n);
     if (it.right.lengthSq() < 1e-6) it.right.set(1, 0, 0);
     it.right.normalize();
     it.up.copy(n).cross(it.right).normalize();
@@ -186,9 +195,10 @@ export function createAnchors(page, defs) {
         // facing: cosine between the quad's normal and the direction to the camera
         _c.copy(camera.position).sub(it.def.center).normalize();
         const facing = _c.dot(it.normal);
+        const [f0, f1] = it.def.facing ?? [0.45, 0.7];
         let alpha = gate
           * THREE.MathUtils.smoothstep(minW, 0.12, 0.4)
-          * THREE.MathUtils.smoothstep(facing, 0.45, 0.7)
+          * THREE.MathUtils.smoothstep(facing, f0, f1)
           * (1 - THREE.MathUtils.smoothstep(area, 0.5, 0.75))
           * (1 - THREE.MathUtils.smoothstep(edge, 0.8, 1.3));
         if (it.def.room) {
@@ -201,13 +211,19 @@ export function createAnchors(page, defs) {
         const show = alpha > 0.004;
         if (show !== it.shown) {
           it.shown = show;
-          it.el.style.visibility = show ? '' : 'hidden';
-          // focus must not stay in a hidden player (keys would go to an invisible iframe)
-          if (!show) {
-            const f = document.activeElement;
-            if (f instanceof HTMLElement && it.el.contains(f)) f.blur();
+          if (it.def.passive) {
+            // plain text: transparent and click-through, but still read by screen readers
+            it.el.style.pointerEvents = show ? '' : 'none';
+            if (!show) { it.el.style.opacity = '0'; it.lastO = '0'; }
+          } else {
+            it.el.style.visibility = show ? '' : 'hidden';
+            // focus must not stay in a hidden player (keys would go to an invisible iframe)
+            if (!show) {
+              const f = document.activeElement;
+              if (f instanceof HTMLElement && it.el.contains(f)) f.blur();
+            }
+            it.el.inert = !show;
           }
-          it.el.inert = !show;
         }
         if (!show) continue;
         // normalise so the translation's w is 1 (keeps the numbers small)

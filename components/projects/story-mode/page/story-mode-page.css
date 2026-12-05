@@ -192,8 +192,8 @@
 .smp-page[data-smp-stage="on"] .smp-hero {
   display: block;
   min-height: 0;
-  height: 210vh;
-  height: 210svh;
+  height: 150vh;     /* the walk to the desk (the next stop, .smp-desk, follows it) */
+  height: 150svh;
   padding: 0;
 }
 .smp-page[data-smp-stage="on"] .smp-hero::before { display: none; }
@@ -290,6 +290,84 @@
 }
 @keyframes smp-stage-in { from { opacity: 0; } }
 
+/* ── the desk (second stop). In flow (default) the line is the standfirst: a centred line after the hero.
+   On the desktop stage it is written in ink on a parchment lying on the study's writing desk: the page
+   element is pinned to the parchment (scene: anchors 'desk-page', a quad lying on the desk, read from its
+   front), drawn ~1:1 at the stop (--smp-anchor-w = the parchment's projected width there), and the words
+   write themselves (data-smp-ink="on", set by the scene as the camera arrives). The section itself is the
+   scroll room: the walk from the hero, the rest at the desk (data-smp-hold), the start of the walk on. ── */
+.smp-desk { margin-top: 2.4rem; }
+.smp-desk .smp-standfirst { margin-top: 0; }
+.smp-ink-s { display: inline; }
+.smp-page[data-smp-stage="on"] .smp-desk { height: 140vh; height: 140svh; margin: 0; }
+.smp-page[data-smp-stage="on"] .smp-desk-page {
+  --smp-ink-col: #2a170a;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: var(--smp-anchor-w, 36rem);
+  aspect-ratio: 56 / 38;
+  margin: 0;
+  /* the writing block sits on the sheet's optical centre in perspective (pushed down by the top padding: the far
+     half looks smaller), left-aligned like a hand-written note, spanning ~80% of the sheet */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* (a fixed element's % padding would be of the viewport: sized from the page's own width instead) */
+  padding: calc(var(--smp-anchor-w, 36rem) * 0.10) calc(var(--smp-anchor-w, 36rem) * 0.03) 0 calc(var(--smp-anchor-w, 36rem) * 0.07);
+  transform-origin: 0 0;
+}
+.smp-page[data-smp-stage="on"] .smp-desk-line {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  /* a hand-lettered feel from the faces the page already uses: the book italic, Cinzel capitals in red ink */
+  font: italic 400 calc(var(--smp-anchor-w, 36rem) * 0.064) / 1.45 "Palatino Linotype", Palatino, "Book Antiqua", var(--smp-serif);
+  letter-spacing: 0.005em;
+  text-align: left;
+  text-wrap: wrap;
+  color: var(--smp-ink-col);
+  /* ink soaks a hair into the paper (no halo) */
+  text-shadow: 0 0 0.03em rgba(42, 23, 10, 0.55);
+  -webkit-font-smoothing: antialiased;
+}
+.smp-page[data-smp-stage="on"] .smp-ink-s { display: block; }
+.smp-page[data-smp-stage="on"] .smp-ink-s2 { margin-top: 0.45em; padding-left: 0.4em; }
+.smp-page[data-smp-stage="on"] .smp-ink-cap {
+  font: 600 1.28em/1 var(--smp-display);
+  font-style: normal;
+  margin-right: 0.02em;
+  color: #6b1d0e;
+}
+/* the ink: hidden words are wiped in left to right, one after another (--d delay, --t writing time) */
+.smp-page[data-smp-stage="on"] .smp-ink-w {
+  display: inline-block;
+  clip-path: inset(-0.4em 100% -0.4em -0.3em);
+  opacity: 0;
+}
+.smp-page[data-smp-stage="on"] [data-smp-ink="on"] .smp-ink-w {
+  clip-path: inset(-0.4em -0.4em -0.4em -0.3em);
+  opacity: 1;
+  transition:
+    clip-path var(--t, 0.4s) cubic-bezier(0.4, 0.1, 0.6, 0.9) var(--d, 0s),
+    opacity 0.12s linear var(--d, 0s);
+}
+/* the second sentence: a faint warm glow as it lands, the ink warming a touch (no box, no halo) */
+.smp-page[data-smp-stage="on"] [data-smp-ink="on"] .smp-ink-s2 {
+  color: #4a220b;
+  text-shadow: 0 0 0.03em rgba(42, 23, 10, 0.5), 0 0 0.5em rgba(255, 160, 60, 0.75);
+  transition: color 1s ease var(--g, 0s), text-shadow 1s ease var(--g, 0s);
+}
+/* a guard only: the stage never runs with reduced motion today (mount.js), so the in-flow line shows instead;
+   kept so a future reduced-motion stage still gets the text simply there, unanimated */
+@media (prefers-reduced-motion: reduce) {
+  .smp-page[data-smp-stage="on"] .smp-ink-w { clip-path: none; opacity: 1; }
+  .smp-page[data-smp-stage="on"] [data-smp-ink="on"] :is(.smp-ink-w, .smp-ink-s2) { transition: none; }
+}
+/* the rune divider that followed the old standfirst would float over the walk to the street */
+.smp-page[data-smp-stage="on"] .smp-body > .smp-rule:first-child { display: none; }
+
 /* ── later sections: they sit over the moving village. No panel behind the column: every line carries
    its own soft ink halo (text-shadow), and a light, wide radial vignette (≤ 0.45, feathered over far more
    than the column) calms the scene behind the text block without hiding it ── */
@@ -314,8 +392,6 @@
 @media (max-width: 47.99rem) {
   .smp-body::before { inset-inline: -1.25rem; background: rgba(5, 8, 20, 0.3); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8rem, #000 calc(100% - 8rem), transparent); mask-image: linear-gradient(to bottom, transparent, #000 8rem, #000 calc(100% - 8rem), transparent); }
 }
-/* the margin note: the same ink halo, no pool behind it */
-.smp-margin { text-shadow: var(--smp-ink); }
 
 /* low specificity, so the classes below can set their own margins */
 :where(.smp-folio) p + p { margin-top: 1.1em; }
@@ -579,31 +655,41 @@
   }
 }
 
-/* marginal note: inline under the paragraph on narrow screens, in the left margin on wide ones */
-.smp-margin {
-  margin: 1rem 0 1.1rem;
-  padding-left: 0.9rem;
-  border-left: 1px solid rgba(201, 138, 74, 0.45);
-  font: 600 0.72rem/1.5 var(--smp-display);
-  font-variant-caps: small-caps;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--sm-amber);
+/* What Story Mode is: the heading, one statement in the display face, one short paragraph */
+.smp-what-lead {
+  margin: 0 0 1rem;
+  font: 500 clamp(1.3rem, 4.8cqi, 1.6rem)/1.4 var(--smp-display);
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+  color: var(--smp-gold);
 }
-.smp-margin + p { margin-top: 0; }
-@media (min-width: 80rem) {
-  .smp-margin {
-    position: absolute;
-    inset-inline-end: calc(100% + var(--smp-gutter) + 1.5rem);
-    width: 9rem;
-    margin: 0;
-    padding: 0.15rem 0.9rem 0.15rem 0;
-    border-left: 0;
-    border-right: 1px solid rgba(201, 138, 74, 0.45);
-    text-align: right;
-  }
-  .smp-margin + p { margin-top: 1.1em; }
+.smp-body .smp-what-lead { text-shadow: 0 2px 0 #140904, var(--smp-ink); }
+
+/* desktop stage: the passage is a caption column on the left of the street frame (the residents stand right
+   of centre, the moon is top-left above the column). It comes well after the standfirst, which gets its own
+   beat as the camera steps out of the door and is off screen when this stop arrives. */
+/* the room after it is the camera's drift along the street (while the text scrolls up) and its turn past the
+   residents to the market: long enough that the residents have left the frame before 'How it works' (a
+   centred column) rises over the place they stood */
+.smp-page[data-smp-stage="on"] .smp-what-reveal { margin-block: 62vh 95vh; margin-block: 62svh 95svh; }
+.smp-page[data-smp-stage="on"] .smp-what {
+  --smp-what-w: min(28rem, 33vw);
+  width: var(--smp-what-w);
+  margin: 0 0 0 calc(50% - 50vw + clamp(2.5rem, 9vw, 11rem));
+  container-type: inline-size;
 }
+/* a soft local shade behind the column (no box): calms the trees and sky under the text */
+.smp-page[data-smp-stage="on"] .smp-what::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -9rem -10rem -8rem -12rem;
+  background: radial-gradient(closest-side, rgba(4, 6, 16, 0.5), rgba(4, 6, 16, 0.3) 55%, transparent);
+  pointer-events: none;
+}
+.smp-page[data-smp-stage="on"] .smp-what .smp-h2 { font-size: clamp(1.5rem, 1.9vw, 1.9rem); }
+.smp-page[data-smp-stage="on"] .smp-what-lead { font-size: clamp(1.55rem, 2.3vw, 2.15rem); line-height: 1.3; }
+.smp-page[data-smp-stage="on"] .smp-what-text { max-width: 26rem; }
 
 /* How it works: Roman-numbered passages with run-in headings, one paragraph after another */
 .smp-passages { list-style: none; margin: 0; padding: 0; }

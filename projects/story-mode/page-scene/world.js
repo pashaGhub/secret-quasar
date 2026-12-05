@@ -42,10 +42,30 @@ export const STUDY = {
   window: { center: new THREE.Vector3(21.76, 3.88, -18.9), width: 1.2 },
 };
 STUDY.window.height = STUDY.window.width * 9 / 16;
+// the writing desk on the south wall, east of the stair top (the second stop; measured by ray casts, see
+// docs/story-mode-draynor-notes.md): wood top y 3.3438 (0.781 m) over x 23.2–24.8, z −16.01…−15.35 (a hutch
+// back 1.25 m high behind it, z −15.05…−15.3), a green leather inlay (2 mm proud, y 3.3457) over
+// x 23.73–24.39, z −15.93…−15.43, and the orrery on its west end (x 23.37–23.73, top y 3.754).
+// A parchment lies on the inlay, turned a little (`yaw`, about +y), read from the desk's front (north): its
+// text runs west (screen right for a camera looking south) and its top edge is the far (south) edge. The
+// line on it is DOM text pinned to the same quad (anchors.js, 'desk-page').
+STUDY.desk = {
+  top: 3.3438,
+  inlayTop: 3.3457,
+  parchment: { center: new THREE.Vector3(24.065, 3.3497, -15.69), width: 0.56, height: 0.38, yaw: -0.06 },
+  inkpot: new THREE.Vector3(24.48, 3.3438, -15.66),
+  candle: new THREE.Vector3(24.65, 3.3438, -15.45),
+};
+STUDY.desk.parchment.right = new THREE.Vector3(-1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), STUDY.desk.parchment.yaw);
 /** the room the window is in: the player shows only while the camera is inside it */
 STUDY.room = new THREE.Box3(new THREE.Vector3(17.04, 2.3, -19.96), new THREE.Vector3(24.96, 4.44, -15.1));
 export const FOG = new THREE.Color('#2f5480');
 const LIGHTS = 4;
+// three's lights divide by π (Lambert): ~1.15π matches the village shader's moon key
+const STREET_KEY = 3.4;
+const STREET_FILL = 2.1;
+/** the fill comes from the north-east, low: the side the 'what' camera looks from */
+const STREET_FILL_DIR = new THREE.Vector3(0.75, 0.45, -0.5).normalize();
 
 /** Light slots shared by the village shader and the three.js lights. */
 export function createLightRig(scene) {
@@ -54,6 +74,15 @@ export function createLightRig(scene) {
   }));
   const hemi = new THREE.HemisphereLight('#8fb3ff', '#5a4030', 1.5);
   scene.add(hemi);
+  // the street's moonlight for three-lit objects (the residents): a cool key from the moon and a softer fill
+  // from the street side (the moonlit house fronts), so faces turned away from the moon still read. Both stay
+  // at 0 while the camera is in the study (setStreet), where they would light the Wise Old Man through the
+  // walls; created here so the light count (part of every program's key) never changes after the first compile
+  const key = new THREE.DirectionalLight('#b9d0ff', 0);
+  key.position.copy(MOON_DIR).multiplyScalar(10);
+  const fill = new THREE.DirectionalLight('#a8bfff', 0);
+  fill.position.copy(STREET_FILL_DIR).multiplyScalar(10);
+  scene.add(key, fill);
   const points = slots.map(() => {
     const l = new THREE.PointLight(0xffffff, 0, 4, 2);
     scene.add(l);
@@ -62,6 +91,11 @@ export function createLightRig(scene) {
   return {
     slots,
     hemi,
+    /** street light level, 0 (camera in the study) … 1 (outside) */
+    setStreet(k) {
+      key.intensity = STREET_KEY * k;
+      fill.intensity = STREET_FILL * k;
+    },
     /** copy the slots into the three.js lights (called once per frame) */
     sync() {
       slots.forEach((s, i) => {
@@ -218,6 +252,164 @@ function buildCandle(flameTex, height = 0.16) {
   return { group, flame, top: height + 0.05 };
 }
 
+/** A tiny deterministic PRNG (the parchment's fibres and deckle are the same on every load). */
+function lcg(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+}
+
+/** The parchment's texture: warm laid paper, fibres, a few stains, darker worn edges and a deckled outline
+ * (alpha), lit warmer toward the desk candle (the texture's top-left corner: the far east corner). Drawn
+ * unlit (toneMapped off) so the DOM ink over it always has the same contrast. */
+function parchmentTexture(w = 1024, h = 696) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const rnd = lcg(7);
+  // deckled outline: a jittered rectangle, inset a little
+  const pts = [];
+  const edge = (x0, y0, x1, y1, n) => {
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      const j = (rnd() - 0.5) * 7;
+      const nx = y1 - y0, ny = x0 - x1, l = Math.hypot(nx, ny) || 1;
+      pts.push([x0 + (x1 - x0) * t + (nx / l) * j, y0 + (y1 - y0) * t + (ny / l) * j]);
+    }
+  };
+  const m = 10;
+  edge(m, m, w - m, m, 60); edge(w - m, m, w - m, h - m, 40); edge(w - m, h - m, m, h - m, 60); edge(m, h - m, m, m, 40);
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.save();
+  g.clip();
+  // base: candlelit parchment, brighter toward the candle (top-left), dimmer toward the near west corner
+  const lit = g.createRadialGradient(w * 0.08, h * 0.02, 0, w * 0.2, h * 0.1, w * 1.15);
+  lit.addColorStop(0, '#f6dfb0');
+  lit.addColorStop(0.45, '#e9c993');
+  lit.addColorStop(1, '#b98d58');
+  g.fillStyle = lit;
+  g.fillRect(0, 0, w, h);
+  // fibres
+  for (let i = 0; i < 900; i++) {
+    const x = rnd() * w, y = rnd() * h, l = 8 + rnd() * 30, a = (rnd() - 0.5) * 0.6;
+    g.strokeStyle = rnd() < 0.5 ? 'rgba(120,80,40,0.07)' : 'rgba(255,245,215,0.09)';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  // a few faint stains
+  for (let i = 0; i < 6; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 30 + rnd() * 90;
+    const s = g.createRadialGradient(x, y, 0, x, y, r);
+    s.addColorStop(0, 'rgba(150,105,55,0.08)');
+    s.addColorStop(0.7, 'rgba(150,105,55,0.05)');
+    s.addColorStop(1, 'rgba(150,105,55,0)');
+    g.fillStyle = s;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // worn, darker edges
+  const vig = (x0, y0, x1, y1) => {
+    const v = g.createLinearGradient(x0, y0, x1, y1);
+    v.addColorStop(0, 'rgba(105,62,25,0.55)');
+    v.addColorStop(1, 'rgba(105,62,25,0)');
+    g.fillStyle = v;
+    g.fillRect(0, 0, w, h);
+  };
+  vig(0, 0, 0, 40); vig(0, h, 0, h - 40); vig(0, 0, 44, 0); vig(w, 0, w - 44, 0);
+  // the near (north) half is further from the candle: a little more falloff toward the reader
+  const near = g.createLinearGradient(0, h * 0.4, 0, h);
+  near.addColorStop(0, 'rgba(70,40,15,0)');
+  near.addColorStop(1, 'rgba(70,40,15,0.22)');
+  g.fillStyle = near;
+  g.fillRect(0, 0, w, h);
+  g.restore();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/**
+ * The desk stop's props: a parchment on the inlay (slightly curled short edges, lifted 4 mm: no
+ * z-fighting), an inkpot with a quill standing in it, and a candle on a brass dish at the back corner.
+ * Returns { group, parchment, candle: { group, flame, top } }.
+ */
+/** the parchment's light (a linear multiplier on its unlit texture): ~10–15% under the texture, so the sheet
+ * sits in the dim, tone-mapped room instead of reading like a pasted-in card; ± PARCHMENT_FLICKER with the
+ * desk candle's flame */
+export const PARCHMENT_LIGHT = 0.78;
+export const PARCHMENT_FLICKER = 0.035;
+
+function buildDeskProps(flameTex) {
+  const D = STUDY.desk, P = D.parchment;
+  const group = new THREE.Group();
+  group.name = 'desk-props';
+
+  // parchment: plane in the xz plane, its texture's top at +z (far side) and right at −x (read from the north)
+  const geo = new THREE.PlaneGeometry(P.width, P.height, 16, 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const u = Math.abs(pos.getX(i)) / (P.width / 2);        // 0 centre … 1 short edge
+    pos.setZ(i, 0.006 * Math.pow(THREE.MathUtils.smoothstep(u, 0.82, 1), 2));
+  }
+  geo.rotateX(-Math.PI / 2);         // face +y, texture top → −z
+  geo.rotateY(Math.PI);              // texture top → +z (far), texture right → −x
+  // unlit (the ink's contrast stays fixed), but dimmed below the texture's own values and breathing with
+  // the desk candle: mount.js sets material.color each frame (PARCHMENT_LIGHT ± the flame's flicker)
+  const parchment = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    map: parchmentTexture(), alphaTest: 0.5, toneMapped: false, side: THREE.DoubleSide,
+  }));
+  parchment.material.color.setScalar(PARCHMENT_LIGHT);
+  parchment.name = 'parchment';
+  parchment.position.copy(P.center);
+  parchment.rotation.y = P.yaw;
+  group.add(parchment);
+
+  // inkpot: a squat dark glass pot with a neck and a lip
+  const glass = new THREE.MeshStandardMaterial({ color: '#16110e', roughness: 0.25, metalness: 0.1, flatShading: true });
+  const pot = new THREE.Mesh(mergeGeometries([
+    new THREE.CylinderGeometry(0.03, 0.034, 0.04, 10).translate(0, 0.02, 0),
+    new THREE.CylinderGeometry(0.016, 0.026, 0.014, 10).translate(0, 0.047, 0),
+    new THREE.CylinderGeometry(0.019, 0.017, 0.008, 10).translate(0, 0.058, 0),
+  ]), glass);
+  pot.position.copy(D.inkpot);
+  group.add(pot);
+
+  // quill: a shaft and a long narrow vane, standing in the pot and leaning back and east (away from the page)
+  const quill = new THREE.Group();
+  const shaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0018, 0.0028, 0.3, 5).translate(0, 0.15, 0),
+    new THREE.MeshStandardMaterial({ color: '#d8ccb4', roughness: 0.7, flatShading: true }),
+  );
+  quill.add(shaft);
+  const vaneShape = new THREE.Shape();
+  vaneShape.moveTo(0, 0.08);
+  vaneShape.quadraticCurveTo(0.03, 0.16, 0.012, 0.3);
+  vaneShape.quadraticCurveTo(0.004, 0.31, 0, 0.3);
+  vaneShape.quadraticCurveTo(-0.014, 0.2, 0, 0.08);
+  const vane = new THREE.Mesh(
+    new THREE.ShapeGeometry(vaneShape, 6),
+    new THREE.MeshStandardMaterial({ color: '#efe6d4', roughness: 0.8, flatShading: true, side: THREE.DoubleSide }),
+  );
+  quill.add(vane);
+  quill.position.set(D.inkpot.x, D.inkpot.y + 0.01, D.inkpot.z);
+  quill.rotation.set(0.5, -0.1, -0.1, 'YXZ');      // leans south, away from the reader (up the frame, clear of the page)
+  group.add(quill);
+
+  // candle on a small brass dish at the back corner (its flame flickers with the others; no light slot of its own)
+  const dish = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.056, 0.012, 12).translate(0, 0.006, 0),
+    new THREE.MeshStandardMaterial({ color: '#8a6a32', roughness: 0.35, metalness: 0.7, flatShading: true }),
+  );
+  dish.position.copy(D.candle);
+  group.add(dish);
+  const candle = buildCandle(flameTex, 0.12);
+  candle.group.position.set(D.candle.x, D.candle.y + 0.012, D.candle.z);
+  group.add(candle.group);
+
+  return { group, parchment, candle };
+}
+
 /** Soft round glow texture (also used for the tome's halo and window spill). */
 export function glowTexture(size = 64) {
   const c = document.createElement('canvas');
@@ -237,7 +429,7 @@ export function glowTexture(size = 64) {
 
 /**
  * Loads both GLBs and stages the study.
- * @returns {Promise<{ root, ground, tome, wise, candles, mats, glow, raycastDown }>}
+ * @returns {Promise<{ root, ground, tome, wise, candles, desk, mats, glow, raycastDown }>}
  */
 export async function loadWorld(scene, rig, { signal } = {}) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -431,6 +623,11 @@ export async function loadWorld(scene, rig, { signal } = {}) {
   addCandle(23.4, -19.25, raycastDown(23.4, -19.25), 0.16);
   addCandle(24.45, -16.45, raycastDown(24.45, -16.45), 0.16);
   addStand(17.72, -17.15);          // in the aisle, west of the middle row (the way to the door)
+  // the desk stop: parchment, inkpot and quill, and a candle at the desk's back corner (after the lit pair:
+  // its flame flickers, the chest candle in front of the desk lights the desktop)
+  const desk = buildDeskProps(flameTex);
+  scene.add(desk.group);
+  candles.push({ ...desk.candle, light: new THREE.Vector3().copy(STUDY.desk.candle).setY(STUDY.desk.candle.y + 0.2) });
 
   return {
     root,
@@ -439,6 +636,7 @@ export async function loadWorld(scene, rig, { signal } = {}) {
     tomeGlow,
     wise: wiseRig,
     candles,
+    desk,
     mats: { village: vmat },
     glow,
     raycastDown,

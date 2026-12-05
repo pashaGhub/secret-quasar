@@ -607,3 +607,114 @@ Remaining / not verified: the stroke is joint rotation only (OSRS-style rigid pa
 from the candle in front of him, the near arm is in shade; the 2 mm decal offset could in theory still fight at
 40 m+ distance (no such views on the path); draynor.glb grew by 106 KB raw / 47 KB brotli; frame rate on real
 hardware and other browsers still not checked.
+
+### 'What' stop: the street outside, with residents (2026-12-05)
+
+The user chose the street right outside the Wise Old Man's house: moon and stars in view for the first time, two
+or three Draynor residents standing in the street, the text beside them like a caption, a slow drift along the
+street while it scrolls, then a turn west to the market. Facts and numbers: docs/story-mode-draynor-notes.md
+"'what' stop (as built)".
+
+- **Residents** (`public/projects/story-mode/residents.glb`, 115 KB / 21 KB brotli, made by the video-studio
+  pipeline `scripts/osrs/web-npc.mjs`): Ned, Aggie and Martin the Master Gardener (Miss Schism could not stand: her
+  game model sits on a stool). `projects/story-mode/page-scene/residents.js` loads it after the study (lazily; it
+  is only seen outside), stands them on the market paving at the street's mouth (ray-cast feet), Ned and Aggie
+  talking, Martin a step apart by the stall. The game's idle loop with per-character offsets plus a 26 s
+  "conversation" of gestures (nod, laugh, shrug, think) crossfaded from the clock; reduced motion = a still pose.
+- **Overhead chat** (desktop stage only): a yellow game-style line above whoever is "speaking" (four neutral lines
+  of our own, ~4.5 s each, fading in and out; in the canvas, so aria-hidden). Kept: it is small and slow; easy to
+  drop (`SCRIPT.lines`) if the user finds it cluttered.
+- **Light**: a cool moon key and a north-east fill (three DirectionalLights, created with the light rig so programs
+  never recompile) that are 0 while the camera is in the study and rise as it passes the doorway (they would light
+  the Wise Old Man through the walls); plus the shared hemisphere.
+- **Camera**: through the door the sky opens with the moon in the middle; the stop is a step to the left on the
+  grass strip looking WSW (moon top-left over the trees, residents right of centre, the free sky and trees left for
+  the text). `ease` on a stop (path.js) lets the camera leave it with speed instead of resting (Hermite slope 0.5),
+  two drift keys walk it ~1 m west along the street while the text scrolls, a turn key swings it west to the
+  market. The house walk keeps its keys and timing (still 6 key intervals from hero to 'what'). 'how', 'envoi' and
+  'credits' stay provisional, moved to keep ≥ 1.5 m from the residents ('how' now looks west over the market).
+- **Text**: the passage is cut to the heading, the statement "The story is the most important part of the journey."
+  (now a display-face lead, no longer a margin note) and one paragraph of two sentences. On the stage it is a
+  caption column on the left (9 vw from the edge, `min(28rem, 33vw)`), ink-halo text over a soft local shade; 62 svh
+  of room before it and 58 svh after (the drift and the turn). The standfirst "Quests were always stories. Story
+  Mode lets you hear them." is kept: on the stage it gets its own beat as the camera steps out of the door and is
+  off screen when the 'what' heading arrives. In flow (phones, reduced motion, no WebGL) it is a normal passage.
+
+Checked: lint + build pass. Placement and clearances offline (software renders of the GLB geometry with the posed
+residents from the site's three, every 0.1 s of the 26 s loop: no environment triangle inside any character's swept
+box, characters >= 0.49 m apart, feet ~2 cm into the paving as in the game; camera path >= 1.57 m from the residents,
+doorway passage x 18.50-18.67). In the browser (dev, screenshots): 1440 x 900 at the 'what' arrival (moon top-left,
+column left at 9-40 %, residents right of centre, lit and readable), mid-drift (chat line "Good for the cabbages,
+too." over Martin), the turn (residents large on the left as 'How it works' rises: the chat is now limited to the
+'what' range so it no longer sits over that text); 1920 x 1080 the same composition; 390 px: no stage, a plain
+passage, no sideways scroll; console without errors. Not checked: frame rate on real hardware; the chat cut-off was
+changed after the turn screenshot (logic only, not re-shot).
+
+**Review fixes (2026-12-05).**
+- *The turn put the residents behind 'How it works'* (a centred column rising exactly as the camera turned). The
+  turn now looks past them to the north-west (turn key az 292°, 'how' az 310°: the stall, the fence, Aggie's house),
+  the second drift key already starts it (az 252°), and the room after the 'what' text grew 58 → 95 svh, so the
+  residents leave the frame on the left before the 'how' column reaches them. Checked by projecting their boxes
+  against the column every ~70 px of scroll (1440 x 900 and 1920 x 1080): no overlap left (one conservative
+  bounding-box corner of Martin's boots touching the heading's top edge for one sample, not visible).
+- *Residents low in the frame, empty sky above*: the stop's eye came down 3.95 → 3.82 (1.26 m over the grass, the
+  walk's own eye height; the door key is 3.82 too) and the look target 4.37 → 4.2. Feet at 88 % of the height at
+  1440 x 900 (was ~94 %) and 92 % at 1920 x 1080 (was ~96 %, nearly the edge); the moon keeps its place (centre y
+  111 / 900, 87 / 1080). A lower target alone would have pushed the moon off the top at 16:9.
+- *Standfirst and 'what' heading on screen together* (scroll ~1720–2070 at 1440): not changed. They are ~560 px
+  apart, the standfirst is off screen when the stop is reached, and more room before 'what' would move the door
+  exit later relative to the standfirst, so the standfirst would pass over the house interior instead of the sky.
+- *Pale flat wall face beside the door* (the bank's north-west corner, x ~18.1–18.5, z −11): not from this work. It
+  is an untextured face of `ground` with the game's own beige vertex colour (~0.3, 0.29, 0.2), which the village
+  shader's blue moon/sky light turns pale blue-white. Left as is; compare with the game in the asset step.
+- Code: the residents are compiled with `renderer.compileAsync(group, camera, scene)` before they are added (no
+  frame hitch if they arrive during the hero), leftover GLB nodes free their geometry, the chat line sits 0.08 m
+  lower (0.12 m over the head). The residents still load right after the study on every device (118 KB; the in-flow
+  backdrop reaches the street too).
+
+### 'Desk' stop: the line in ink on a parchment (2026-12-05)
+
+New direction from the user: the sections are redone so the text is part of the place, not an overlay; characters
+stay as they are. Second stop = "the table that is under the stairs on the south wall": the writing desk east of
+the stair top (the only table on that wall; measured in docs/story-mode-draynor-notes.md, "'Desk' stop"). The
+standfirst "Quests were always stories. Story Mode lets you hear them." moved off the overlay column onto a
+parchment lying on the desk's green inlay, with an inkpot and quill and a candle beside it.
+
+- **Text = real page text** (`.smp-desk-line` in `StoryModePage.tsx`, between the hero and `.smp-body`), pinned to
+  the parchment with the video's anchor mechanism: anchors.js now takes a reading direction (`right`) for a quad
+  lying on a surface (normal = up; its top edge is the far edge) and a per-anchor `facing` range ([0.22, 0.42]: the
+  page is seen from above at ~45°). Base width = the page's projected width at the stop (~600 px at 1440 x 900), so
+  the ink is drawn ~1:1 there. Font: the page's book italic (Palatino Linotype / Book Antiqua stack) with Cinzel
+  initials in red ink; no new font files. Ink #2a170a on the parchment, no halo, no panel.
+- **Writing**: each word is wiped in left to right by a CSS transition (`--d` delay, `--t` time from its length,
+  chunks "Quests were / always stories." — beat — "Story Mode / lets you / hear them."); the scene sets
+  `data-smp-ink="on"` when the camera is within 0.12 of the stop and the page is visible, and clears it only when
+  the camera is back near the hero. The second sentence warms (ink #4a220b, faint amber text-shadow) as it lands
+  (~5.9 s after arrival). Reduced motion / no stage: the line is simply there (in flow: the old standfirst style).
+- **Scroll**: stop elements may carry `data-smp-hold` (viewport heights of rest at the stop; path.js scroll map).
+  On the stage the hero is 150 svh (was 210), the desk section 140 svh with hold 0.45; the 'what' passage keeps its
+  62 / 95 svh. The rune divider that followed the old standfirst is hidden on the stage.
+- **Camera**: one new stop key and one in-between key after it (the gaze lifts over the orrery to the stair top
+  before turning west, so leaving is not a whip pan); the hero, the walk keys round the Wise Old Man and every key
+  from the south half on are unchanged.
+- **Props** (world.js `buildDeskProps`): parchment = a 16 x 2 plane with curled short edges and a canvas texture
+  (deterministic fibres, stains, deckled alpha edge, brighter toward the candle), unlit (`toneMapped: false`) so the
+  ink's contrast never changes; lifted 4 mm over the inlay. Inkpot, quill (standing in it, leaning away from the
+  reader) and a candle on a brass dish at the back corner (its flame flickers with the others; no light slot: the
+  chest candle in front of the desk already lights the desktop).
+
+Results: see the notes file for the measurements and keys. Checked in the browser at 1440 x 900 (hero first frame
+unchanged: same camera position/quaternion, same screenshot; approach with the blank page; mid-writing; written;
+leaving: the text stays glued to the page and slides off the bottom-left with it; the 'what' stop with the
+residents unchanged), 1920 x 1080 at the desk, 390 px (no stage, the line in flow). Ray casts from every sampled
+camera position along the path to 15 points on the page: nothing in front of it while the DOM text is visible.
+Lint and build pass. Not checked: frame rate on real hardware; the reduced-motion desktop case only by reading the
+CSS (the stage turns off, as for the other stops).
+
+Review fixes (same day): the parchment no longer reads like a pasted-in card: still unlit (fixed ink contrast) but
+dimmed to 0.78 of its texture and breathing ±0.035 with the desk candle, a little darker toward the near edge. The
+line is bigger and centred on the sheet (font 0.064 x width, was 0.06; top padding 0.10, was 0.03; it now spans
+~85% of the sheet, two lines, no wrap). The stop camera moved 5-7 cm east (p x 24.08, t x 24.12): candle and quill
+in, the orrery mostly out. The desk anchor is `passive` (anchors.js): hidden by opacity / pointer-events only, so
+screen readers keep the line at every scroll position (it was inert away from the desk). The second sentence's
+warm glow is a touch stronger (0.5 em at 0.75). The reduced-motion CSS for the stage is kept as a guard (commented).

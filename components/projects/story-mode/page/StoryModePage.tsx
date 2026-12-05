@@ -9,8 +9,9 @@ import "./story-mode-page.css";
 
 /**
  * /story-mode: the project page, laid out as pages of an illuminated manuscript. One flowing
- * column (the "folio"): rubric back link, the lit title, a standfirst, the video framed as the
- * book's arched window, then passages with a drop cap, Roman-numbered run-ins and a colophon.
+ * column (the "folio"): rubric back link, the lit title, the video framed as the book's arched window,
+ * a standfirst (on the desktop stage: ink on a parchment on the study's desk), then passages with
+ * a drop cap, Roman-numbered run-ins and a colophon.
  * Behind it, a fixed WebGL environment (StoryScene): Draynor Village under a full moon. The first
  * screen is the hero, the Wise Old Man's study, where the open tome projects the window the video
  * plays in. Sections marked data-smp-stop move the camera along its path as they scroll in. On
@@ -43,6 +44,69 @@ const HOW_IT_WORKS = [
     body: "Generated lines are cached on your computer. When a dialogue comes around again, it plays from disk and costs no ElevenLabs credits. You choose how large the cache may grow.",
   },
 ];
+
+/**
+ * The line written on the parchment at the desk stop, word by word. Each sentence is a list of chunks (a few
+ * words written in one go); every word gets its delay (--d) and writing time (--t) for the CSS ink wipe, and
+ * the last sentence the moment it lands (--g, for its faint glow). Real text: selectable and indexed; the
+ * spans only time it.
+ */
+const DESK_LINE = [
+  ["Quests were", "always stories."],
+  ["Story Mode", "lets you", "hear them."],
+];
+
+/** The ink's timing (s after the camera arrives), worked out once: words, chunk breaths, a beat between sentences. */
+const DESK_INK = (() => {
+  let t = 0.2;
+  return DESK_LINE.map((chunks, si) => {
+    if (si > 0) t += 0.5;     // a short pause between the two lines
+    const words = chunks.flatMap((c, ci) => {
+      if (ci > 0) t += 0.04;  // each line is written in one go
+      return c.split(" ").map((w) => {
+        const dur = 0.09 + 0.033 * w.length;
+        const d = t;
+        t += dur + 0.045;
+        return { w, d, dur };
+      });
+    });
+    return { words, glow: t };
+  });
+})();
+
+function InkLine() {
+  return (
+    <>
+      {DESK_INK.map(({ words, glow }, si) => (
+        <span
+          key={si}
+          className={`smp-ink-s smp-ink-s${si + 1}`}
+          style={{ "--g": `${glow.toFixed(2)}s` } as React.CSSProperties}
+        >
+          {words.map(({ w, d, dur }, wi) => (
+            <span key={wi}>
+              {wi > 0 && " "}
+              <span
+                className="smp-ink-w"
+                style={{ "--d": `${d.toFixed(2)}s`, "--t": `${dur.toFixed(2)}s` } as React.CSSProperties}
+              >
+                {wi === 0 ? (
+                  <>
+                    <span className="smp-ink-cap">{w[0]}</span>
+                    {w.slice(1)}
+                  </>
+                ) : (
+                  w
+                )}
+              </span>
+            </span>
+          ))}
+          {si < DESK_INK.length - 1 && " "}
+        </span>
+      ))}
+    </>
+  );
+}
 
 function NewTab() {
   return <span className="sr-only"> (opens in a new tab)</span>;
@@ -206,29 +270,36 @@ export default function StoryModePage({ project }: { project: Project }) {
           )}
         </div>
 
+        {/* the second stop: the writing desk under the stair top. On the desktop stage the line is written
+            in ink on a parchment lying on the desk (data-smp-anchor: pinned to the page in the room), and
+            the section is the scroll room for the walk there and the rest while it writes (data-smp-hold,
+            viewport heights); in flow it is the standfirst */}
+        <div className="smp-desk" data-smp-stop="desk" data-smp-hold="0.45">
+          <div className="smp-desk-page" data-smp-anchor="desk-page">
+            <p className="smp-standfirst smp-desk-line">
+              <InkLine />
+            </p>
+          </div>
+        </div>
+
         <div className="smp-body">
           <RuneDivider />
 
-          <p className="smp-standfirst">Quests were always stories. Story Mode lets you hear them.</p>
-
-          <Reveal className="smp-reveal">
-            <section className="smp-passage" aria-labelledby="smp-what" data-smp-stop="what">
+          {/* on the desktop stage this is a caption column beside the residents in the street outside the
+              study (the scene's 'what' stop); in flow it is a plain passage */}
+          <Reveal className="smp-reveal smp-what-reveal">
+            <section className="smp-passage smp-what" aria-labelledby="smp-what" data-smp-stop="what">
               <h2 id="smp-what" className="smp-h2">
                 <span className="smp-h2-rune" aria-hidden="true">
                   ◆
                 </span>
                 What Story Mode is
               </h2>
-              <p className="smp-dropcap">
-                For years many of us clicked through quest dialogue to get back to the grind. Story
-                Mode turns that around: you train, gather and level up so you can live through the
-                next story. Quests stop being in your way. They become the way.
-              </p>
-              <p className="smp-margin">The story is the most important part of the journey.</p>
-              <p>
-                Story Mode is a way to play Old School RuneScape with Natural Speech, a text-to-speech
-                plugin for RuneLite. NPCs you have walked past a hundred times speak in voices of their
-                own, and the towns you know by heart start to feel alive.
+              <p className="smp-what-lead">The story is the most important part of the journey.</p>
+              <p className="smp-what-text">
+                Quests stop being in your way and become the way. Story Mode is Old School RuneScape
+                played with Natural Speech, a text-to-speech plugin for RuneLite that gives NPCs voices of
+                their own.
               </p>
             </section>
           </Reveal>

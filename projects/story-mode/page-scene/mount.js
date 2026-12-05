@@ -20,10 +20,11 @@ import {
   createRenderer, disposeRenderer, hasWebGL2, isMobile, lazyStart, pixelRatioCap, reducedMotion, renderSlot,
 } from '@/lib/scene';
 import { createSky } from './sky.js';
-import { createLightRig, loadWorld, FOG, STUDY } from './world.js';
+import { createLightRig, loadWorld, FOG, STUDY, PARCHMENT_LIGHT, PARCHMENT_FLICKER } from './world.js';
 import { createScry } from './scry.js';
+import { loadResidents } from './residents.js';
 import { createAnchors } from './anchors.js';
-import { createPath, createScrollMap, spring, aimAt, STOP_NAMES } from './path.js';
+import { createPath, createScrollMap, spring, aimAt, KEYS, STOP_NAMES } from './path.js';
 
 const TOME_LIGHT = new THREE.Color('#ffa457').multiplyScalar(2.1);
 const WINDOW_LIGHT = new THREE.Color('#ffd6a0').multiplyScalar(1.4);
@@ -106,8 +107,30 @@ export function mountStoryScene(root, stage, { page }) {
     const spr = spring(3.0);
     const anchors = createAnchors(page, [
       { name: 'hero-window', center: STUDY.window.center, width: STUDY.window.width, height: STUDY.window.height, room: STUDY.room },
+      // the line on the parchment at the desk stop: lying on the desk (normal up), read from the desk's front;
+      // seen from above at ~40°, it fades in above ~20° and is gone below ~12° (as the camera walks on west)
+      {
+        name: 'desk-page', center: STUDY.desk.parchment.center, width: STUDY.desk.parchment.width,
+        height: STUDY.desk.parchment.height, normal: new THREE.Vector3(0, 1, 0), right: STUDY.desk.parchment.right,
+        facing: [0.22, 0.42], room: STUDY.room,
+        passive: true,     // plain text: hidden by opacity only, so screen readers keep it on every scroll position
+      },
     ]);
     const heroWindow = anchors.get('hero-window');
+    const deskPage = anchors.get('desk-page');
+    const deskKey = KEYS.find((k) => k.stop === 'desk');
+    const deskI = STOP_NAMES.indexOf('desk');
+    // the ink: the line writes itself once the camera has (nearly) arrived at the desk (CSS transitions,
+    // started by data-smp-ink="on"); it is wiped again only when the camera goes back to the hero
+    let inked = false;
+    const setInk = (on) => {
+      inked = on;
+      const el = deskPage?.el;
+      if (!el) return;
+      if (on) el.dataset.smpInk = 'on';
+      else delete el.dataset.smpInk;
+    };
+    disposers.push(() => setInk(false));
     let fadeEls = [];
     const clearFades = () => fadeEls.forEach((el) => {
       el.style.removeProperty('opacity');
@@ -121,6 +144,7 @@ export function mountStoryScene(root, stage, { page }) {
 
     let world = null;
     let scry = null;
+    let residents = null;
     let running = false, raf = 0, last = 0, lost = false, time = 0, firstFrame = false, lastFade = -1;
     const P = new THREE.Vector3(), T = new THREE.Vector3(), heroT = new THREE.Vector3();
     let vw = 1, vh = 1, sizedW = 0, sizedH = 0, sizedPR = 0;
@@ -149,13 +173,21 @@ export function mountStoryScene(root, stage, { page }) {
       if (nextStage !== staged) {
         staged = nextStage;
         setStage(staged);
-        if (!staged) { anchors.clear(); clearFades(); lastFade = -1; }
+        if (!staged) { anchors.clear(); clearFades(); lastFade = -1; setInk(false); }
       }
+      const prevDeskEl = deskPage?.el;
       anchors.bind();
+      if (deskPage && deskPage.el !== prevDeskEl) { if (prevDeskEl) delete prevDeskEl.dataset.smpInk; if (inked) setInk(true); }
       fadeEls = [...page.querySelectorAll('[data-smp-fade]')];
       scroll.measure();
       if (!world) return;
 
+      if (staged && deskPage?.el && deskKey) {
+        // the page's base width: its projected width at the desk stop (~1:1 there: sharp ink)
+        camera.position.copy(deskKey.p);
+        camera.lookAt(deskKey.t);
+        anchors.size('desk-page', camera, vw, vh, { min: 280, max: 1400 });
+      }
       camera.position.copy(path.pos.points[0]);
       if (staged && heroWindow?.el) {
         // where the window's centre lands at the hero stop: CSS decides (viewport fractions)
@@ -188,6 +220,11 @@ export function mountStoryScene(root, stage, { page }) {
 
       // world-anchored DOM (the player), from the same camera matrices as this frame's render
       anchors.update(camera, vw, vh, staged ? 1 : 0);
+      // the desk line writes itself as the camera arrives (and is wiped only back at the hero)
+      if (staged && deskPage?.el) {
+        if (!inked && deskPage.alpha > 0.6 && Math.abs(prog - deskI) < 0.12) setInk(true);
+        else if (inked && prog < deskI - 0.75) setInk(false);
+      }
       // the scrying window: a world object; shown with the player (stage only)
       const a = staged ? heroWindow.alpha : 0;
       scry.update(time, heroWindow, world.pagesPoint, a, renderer.getPixelRatio(), vw, vh, a);
@@ -221,6 +258,8 @@ export function mountStoryScene(root, stage, { page }) {
         const c = cs[i];
         const f = calm ? 1 : 0.88 + 0.08 * Math.sin(time * (8 + i * 2.3) + i) + 0.04 * Math.sin(time * 17.0 + i * 3);
         c.flame.scale.set(0.09 * (0.95 + 0.1 * f), 0.16 * f, 1);
+        // the parchment breathes with the desk candle (f ≈ 0.76–1.0 around 0.88)
+        if (c.flame === world.desk.candle.flame) world.desk.parchment.material.color.setScalar(PARCHMENT_LIGHT + PARCHMENT_FLICKER * (f - 0.88) / 0.12);
         if (i < 2) {
           s[2 + i].pos.copy(c.light);
           s[2 + i].color.copy(CANDLE_LIGHT).multiplyScalar(f);
@@ -233,6 +272,15 @@ export function mountStoryScene(root, stage, { page }) {
       world.tomeGlow.material.opacity = 0.5 * fl;
       world.wise?.near(P);
       world.wise?.update(time);
+      // the street's light for three-lit objects: off in the study (it would reach the Wise Old Man through
+      // the walls), up as the camera steps through the door
+      const inHouse = P.x > STUDY.min.x && P.x < STUDY.max.x && P.z < -14.7;
+      rig.setStreet(inHouse ? THREE.MathUtils.smoothstep(P.z, -15.2, -14.7) : 1);
+      // overhead chat: desktop stage, around the 'what' stop only (gone before the turn, where 'How it works'
+      // rises over the residents)
+      const wi = STOP_NAMES.indexOf('what');
+      const chat = staged ? THREE.MathUtils.smoothstep(prog, wi - 0.15, wi - 0.05) * (1 - THREE.MathUtils.smoothstep(prog, wi + 0.4, wi + 0.5)) : 0;
+      residents?.update(time, P, chat);
       sky.update(time, camera, renderer.getPixelRatio());
 
       renderer.render(scene, camera);
@@ -360,6 +408,24 @@ export function mountStoryScene(root, stage, { page }) {
         const slot = renderSlot(root, { name: 'story-scene', start, stop });
         disposers.push(() => slot.release());
         if (!slot.active) frame(0);
+        // the street's residents: only needed once the camera is outside, so they load after the study
+        loadResidents(w.raycastDown, { signal: abort.signal })
+          .then((r) => {
+            if (!r) return;
+            if (disposed) { r.dispose(); return; }
+            disposers.push(() => { residents = null; r.dispose(); });
+            if (lost) return;
+            // compile with the scene's lights before adding them, off the frame loop (parallel shader compile
+            // where available): no hitch when they arrive during the hero or the walk
+            return renderer.compileAsync(r.group, camera, scene).then(() => {
+              if (disposed || lost) return;
+              scene.add(r.group);
+              residents = r;
+              if (root.__smpScene) root.__smpScene.residents = r;
+              if (motion.value) requestFrame();
+            });
+          })
+          .catch((err) => { if (!disposed) console.warn('[story-scene] residents', err); });
       })
       .catch((err) => {
         if (disposed) return;

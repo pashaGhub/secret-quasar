@@ -1,8 +1,9 @@
 // The camera's one continuous path through the Draynor cut, driven by scroll.
 //
 // Keyframes are camera position + look target in GLB metres. Some keyframes are "stops" bound to DOM
-// sections (data-smp-stop="hero" | "what" | "how" | "envoi" | "credits"): when that section's top
-// reaches ~38% of the viewport, the camera arrives at its stop. Between stops the camera eases along a
+// sections (data-smp-stop="hero" | "desk" | "what" | "how" | "envoi" | "credits"): when that section's top
+// reaches ~38% of the viewport, the camera arrives at its stop; a stop element with data-smp-hold="<k>" keeps
+// the camera there for k more viewport heights of scrolling (a rest), then it walks on. Between stops the camera eases along a
 // centripetal Catmull-Rom spline; the page scrolls natively (no scroll-jacking) and the camera follows
 // through a critically damped spring.
 //
@@ -10,10 +11,11 @@
 // desktop stage) are designed: the hero's look direction is solved every layout so the scrying window
 // lands where CSS asks (--smp-anchor-x/-y, see mount.js / aimAt()); the walk turns left round the Wise
 // Old Man at the east end of the middle-row bookcase (the window, and the DOM player pinned to it, slides
-// off to the right and is left behind the bookcase), goes west along the south half of the room and turns
-// left out of the door. ALL LATER KEYFRAMES ARE
-// PROVISIONAL: a calm walk along the road to the market, kept clear of walls (doorway x 18.09-18.90,
-// lintel y 4.35; study ceiling 4.44). They will be redesigned section by section.
+// off to the right and is left behind the bookcase), steps up to the writing desk on the south wall (the
+// 'desk' stop: tips down onto the parchment, whose line is DOM text pinned to it, and rests there), goes west
+// along the south half of the room and turns left out of the door. The 'what' stop is the street outside (the residents, the moon), a slow drift west
+// along it and a turn toward the market. ALL LATER KEYFRAMES ('how', 'envoi', 'credits') ARE PROVISIONAL,
+// kept clear of walls (doorway x 18.09-18.90, lintel y 4.35; study ceiling 4.44) and of the residents.
 import * as THREE from 'three';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -24,15 +26,33 @@ export const KEYS = [
   // the walk out of the study (hero range): round the Wise Old Man, west along the south half, out of the door
   { p: V(23.85, 3.74, -19.0), t: V(22.0, 3.66, -16.2) },                          // a step toward the window, turning left to him: the window slides off to the right before he could pass in front of it
   { p: V(24.05, 3.72, -17.5), t: V(23.2, 3.62, -14.5) },                           // past him (≥ 1.1 m from his head), between the bookcase end and the east wall, facing the desk on the south wall
+  // --- 'desk' (2026-12-05): the writing desk east of the stair top. The camera steps up to its front and tips
+  // down onto the parchment on the inlay (the line on it is DOM text pinned to the page, anchors.js), the
+  // candle and the orrery round it; it rests there (data-smp-hold) while the line writes itself, then walks on
+  { stop: 'desk', p: V(24.08, 4.12, -16.32), t: V(24.12, 3.38, -15.58) },   // aimed a little east of the page: candle and quill in, the orrery mostly out
+  // leaving: the head lifts and turns right, over the orrery to the stair top (an in-between gaze, so the turn
+  // to the west is spread over the walk instead of a whip pan); the page slides off the bottom-left of the frame
+  { p: V(23.55, 3.95, -16.4), t: V(21.9, 3.55, -15.75) },
   { p: V(22.7, 3.72, -16.5), t: V(18.2, 3.66, -16.35) },                          // the south half: stairs left, middle-row bookcase right, the rug and the aisle ahead
   { p: V(19.05, 3.76, -16.45), t: V(18.15, 3.86, -12.6) },                        // the aisle's foot: turning left to the door
   { p: V(18.5, 3.82, -15.75), t: V(18.5, 3.92, -11.5) },                          // in front of the open door, aimed through its middle
-  // --- PROVISIONAL from here on
-  { stop: 'what', p: V(18.5, 3.98, -13.7), t: V(18.15, 4.4, -9.72) },              // doorstep, looking S: the moon to the right of the text (SW)
-  { p: V(17.6, 3.92, -12.6), t: V(13.8, 4.6, -9.6) },                             // on the road
-  { stop: 'how', p: V(15.6, 3.85, -12.75), t: V(15.0, 4.25, -8.8) },               // road west, looking SSW: moon right, river mouth
-  { stop: 'envoi', p: V(13.6, 3.75, -11.9), t: V(10.6, 3.6, -15.2) },             // market edge, stalls to the north
-  { stop: 'credits', p: V(11.3, 3.8, -12.1), t: V(18.5, 4.3, -16.2) },            // market: looking NE back at the study door (bank corner kept off the right edge)
+  // --- 'what' (as built 2026-12-05): through the door the sky opens with the moon in the middle of the frame;
+  // a step to the left lands on the street: moon top-left over the trees, the three residents right of centre
+  // at the market's mouth, the free sky on the left for the text column. The stop is a slow move, not a halt
+  // (ease: the camera leaves it with some speed); two drift keys along the street while the text scrolls, then
+  // the turn west to the market.
+  // eye 1.26 m on the grass strip (the walk's eye height), az 238°, 3.6° up: the moon high top-left and the
+  // residents' feet clear of the bottom edge at 16:9 too (a lower eye makes room for both)
+  { stop: 'what', ease: 0.5, p: V(18.8, 3.82, -14.05), t: V(13.72, 4.2, -10.88) },
+  { p: V(18.35, 3.82, -13.85), t: V(13.16, 4.13, -10.86) },                          // drift west along the street (az 240°)
+  { p: V(17.85, 3.81, -13.65), t: V(12.71, 4.06, -11.98) },                          // (az 252°: the turn begins); residents grow a little
+  // the turn: past the residents to the north-west (az 292°): they leave the frame on the left before
+  // 'How it works' (a centred column) rises over them
+  { p: V(17.2, 3.8, -13.45), t: V(11.64, 4.02, -15.7) },
+  // --- PROVISIONAL from here on (kept clear of the residents: ≥ 1.5 m)
+  { stop: 'how', p: V(16.8, 3.8, -13.3), t: V(12.2, 3.94, -17.16) },                 // the market, looking NW (az 310°): the stall, fence, Aggie's house; residents out of frame left
+  { stop: 'envoi', p: V(15.8, 3.8, -12.5), t: V(10.6, 3.6, -15.2) },                 // market edge, stalls to the north-west
+  { stop: 'credits', p: V(14.8, 3.8, -11.4), t: V(18.5, 4.3, -16.2) },               // looking NE back at the study's open door
 ];
 export const STOP_NAMES = KEYS.filter((k) => k.stop).map((k) => k.stop);
 
@@ -41,6 +61,8 @@ export function createPath() {
   const tgt = new THREE.CatmullRomCurve3(KEYS.map((k) => k.t.clone()), false, 'centripetal');
   const n = KEYS.length - 1;
   const stopU = KEYS.map((k, i) => (k.stop ? i / n : null)).filter((u) => u !== null);
+  // a stop's `ease` = the slope (0 = rest) the camera leaves it with: > 0 makes the stop a slow move
+  const stopEase = KEYS.filter((k) => k.stop).map((k) => k.ease ?? 0);
   return {
     pos,
     tgt,
@@ -49,7 +71,9 @@ export function createPath() {
     uAt(progress) {
       const i = Math.max(0, Math.min(stopU.length - 2, Math.floor(progress)));
       const f = THREE.MathUtils.clamp(progress - i, 0, 1);
-      const e = f * f * (3 - 2 * f);
+      // cubic Hermite from 0 to 1: arrives at rest, leaves with slope s0 (smoothstep when s0 = 0)
+      const s0 = stopEase[i];
+      const e = f * f * (3 - 2 * f) + s0 * f * (1 - f) * (1 - f);
       return THREE.MathUtils.lerp(stopU[i], stopU[i + 1], e);
     },
     /** sample camera position/target at u */
@@ -68,6 +92,7 @@ export function createPath() {
  */
 export function createScrollMap(getStops) {
   let anchors = [0];
+  let leaves = [0];
   return {
     measure() {
       const els = getStops();
@@ -86,12 +111,18 @@ export function createScrollMap(getStops) {
         for (let k = 0; k < n; k++) anchors[j + k] = lo + ((max - lo) * (k + 1)) / n;
       }
       for (let i = 1; i < anchors.length; i++) anchors[i] = Math.max(anchors[i], anchors[i - 1] + 1);
+      // rests: the camera stays at a stop until `hold` viewport heights later (never past the next stop)
+      leaves = anchors.map((a, i) => {
+        const hold = i > 0 ? parseFloat(els[i]?.dataset.smpHold ?? '') || 0 : 0;
+        const next = i < anchors.length - 1 ? anchors[i + 1] - 1 : Infinity;
+        return Math.min(a + Math.max(0, hold) * vh, next);
+      });
     },
     /** fractional stop index for a scroll offset */
     progress(y) {
       if (anchors.length < 2) return 0;
       for (let i = 0; i < anchors.length - 1; i++) {
-        if (y < anchors[i + 1]) return i + Math.max(0, (y - anchors[i]) / (anchors[i + 1] - anchors[i]));
+        if (y < anchors[i + 1]) return i + Math.max(0, (y - leaves[i]) / (anchors[i + 1] - leaves[i]));
       }
       return anchors.length - 1;
     },
