@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { Fragment } from "react";
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
@@ -5,6 +7,8 @@ import type { Project } from "@/projects";
 import { CREATORS, safeHref, type Creator } from "@/projects/story-mode/creators";
 import StoryVideo from "./StoryVideo";
 import StoryScene from "./StoryScene";
+import StorySound from "./StorySound";
+import { LINES, SPELL, VOICE_DIR, VOICE_EXTS } from "@/projects/story-mode/page-scene/lines";
 import "../story-mode-section.css";
 import "./story-mode-page.css";
 
@@ -163,6 +167,73 @@ function InkLine() {
   );
 }
 
+/**
+ * The 'what' heading. On the desktop stage the scene draws it as solid letters standing on the road (title3d.js,
+ * from the same SPELL.rows) and this text is visually hidden; in flow it is the visible heading.
+ */
+function SpellLine() {
+  const total = SPELL.rows.reduce((n, r) => n + r.length, 0);
+  return (
+    <h2 id="smp-what" className="smp-spell-line" aria-label={SPELL.rows.join(" ")}>
+      {SPELL.rows.map((row, ri) => {
+        const before = SPELL.rows.slice(0, ri).reduce((n, r) => n + r.length, 0);
+        let at = 0;
+        return (
+          <Fragment key={ri}>
+            {ri > 0 && " "}
+            <span className="smp-spell-row" aria-hidden="true">
+              {row.split(" ").map((word, wi) => {
+                const start = at;
+                at += word.length + 1;
+                return (
+                  <Fragment key={wi}>
+                    {wi > 0 && " "}
+                    <span className="smp-spell-w">
+                      {[...word].map((ch, ci) => (
+                        <span
+                          key={ci}
+                          className="smp-spell-c"
+                          style={
+                            {
+                              "--d": `${(SPELL.at + ((before + start + ci) / total) * SPELL.len).toFixed(2)}s`,
+                            } as React.CSSProperties
+                          }
+                        >
+                          {ch}
+                        </span>
+                      ))}
+                    </span>
+                  </Fragment>
+                );
+              })}
+            </span>
+          </Fragment>
+        );
+      })}
+    </h2>
+  );
+}
+
+/**
+ * The residents' voice clips that exist (read when the page is built / rendered): who → URLs, preferred type first.
+ * The scene's sound only asks for these, so a clip not dropped in yet makes no request (no 404) and simply means no
+ * sound for that line. Names: public/projects/story-mode/voices/<who>.mp3 (or .m4a / .ogg), who = aggie | ned | martin.
+ */
+function voiceManifest(): Record<string, string[]> {
+  let files: string[] = [];
+  try {
+    files = fs.readdirSync(path.join(process.cwd(), "public", ...VOICE_DIR.split("/").filter(Boolean)));
+  } catch {
+    return {};
+  }
+  const out: Record<string, string[]> = {};
+  for (const { who } of LINES) {
+    const urls = VOICE_EXTS.filter((ext) => files.includes(`${who}${ext}`)).map((ext) => `${VOICE_DIR}/${who}${ext}`);
+    if (urls.length) out[who] = urls;
+  }
+  return out;
+}
+
 function NewTab() {
   return <span className="sr-only"> (opens in a new tab)</span>;
 }
@@ -255,6 +326,7 @@ export default function StoryModePage({ project }: { project: Project }) {
     <main id="main" className="smp-page sm-section">
       <div className="sm-section-bg" aria-hidden="true" />
       <StoryScene />
+      <StorySound />
 
       <article className="smp-folio" aria-labelledby="smp-title">
         <div className="smp-hero" data-smp-stop="hero">
@@ -351,23 +423,30 @@ export default function StoryModePage({ project }: { project: Project }) {
         <div className="smp-body">
           <RuneDivider />
 
-          {/* on the desktop stage this is a caption column beside the residents in the street outside the
-              study (the scene's 'what' stop); in flow it is a plain passage */}
-          <Reveal className="smp-reveal smp-what-reveal">
-            <section className="smp-passage smp-what" aria-labelledby="smp-what" data-smp-stop="what">
-              <h2 id="smp-what" className="smp-h2">
-                <span className="smp-h2-rune" aria-hidden="true">
-                  ◆
-                </span>
-                What Story Mode is
-              </h2>
-              <p className="smp-what-lead">The story is the most important part of the journey.</p>
-              <p className="smp-what-text">
-                Story Mode is Old School RuneScape played with Natural Speech, a text-to-speech plugin for
-                RuneLite that gives NPCs voices of their own.
-              </p>
-            </section>
-          </Reveal>
+          {/* the residents (the scene's 'what' stop: the street outside the study, Ned on the bench, Aggie and
+              Martin beside him). On the desktop stage the heading is Aggie's spell: sparkling lettering hanging in the
+              night air over them (data-smp-anchor: pinned to a quad in the scene; it ignites as the camera arrives),
+              and the section is the scroll room for the arrival, a rest (data-smp-hold) and the drift on. The
+              residents' overhead lines are drawn in the canvas (aria-hidden): the list carries them once as text
+              (visually hidden on the stage). In flow: the heading, then the three lines as quotes */}
+          <section
+            className="smp-passage smp-what"
+            aria-labelledby="smp-what"
+            data-smp-stop="what"
+            data-smp-hold="0.55"
+            data-smp-voices={JSON.stringify(voiceManifest())}
+          >
+            <div className="smp-spell" data-smp-anchor="what-spell">
+              <SpellLine />
+            </div>
+            <ul className="smp-voices" role="list">
+              {LINES.map((l) => (
+                <li key={l.who}>
+                  <span className="smp-voice-who">{l.name}:</span> <q className="smp-voice-line">{l.text}</q>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <Reveal className="smp-reveal">
             <section className="smp-passage" aria-labelledby="smp-how" data-smp-stop="how">

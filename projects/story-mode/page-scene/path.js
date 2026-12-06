@@ -14,8 +14,8 @@
 // off to the right and is left behind the bookcase), steps up to the writing desk on the south wall (the
 // 'desk' stop: tips down onto the parchment, whose line is DOM text pinned to it, and rests there), goes west
 // along the south half of the room to the treasure map by the door (the 'map' stop: the sentence writes itself
-// on it and its route lights up) and turns right, out of the door. The 'what' stop is the street outside (the residents, the moon), a slow drift west
-// along it and a turn toward the market. ALL LATER KEYFRAMES ('how', 'envoi', 'credits') ARE PROVISIONAL,
+// on it and its route lights up) and turns right, out of the door. The 'what' stop is the street outside: a walk west past the bench and a low look
+// back south-east at the residents on it, then a turn toward the market. ALL LATER KEYFRAMES ('how', 'envoi', 'credits') ARE PROVISIONAL,
 // kept clear of walls (doorway x 18.09-18.90, lintel y 4.35; study ceiling 4.44) and of the residents.
 import * as THREE from 'three';
 
@@ -43,21 +43,24 @@ export const KEYS = [
   { stop: 'map', p: V(19.645, 3.82, -15.88), t: V(19.36, 4.02, -15.0) },
   { p: V(19.1, 3.82, -15.88), t: V(18.75, 3.92, -13.0) },                          // a step west, turning right to the open door
   { p: V(18.5, 3.82, -15.75), t: V(18.5, 3.92, -11.5) },                          // in front of the open door, aimed through its middle
-  // --- 'what' (as built 2026-12-05): through the door the sky opens with the moon in the middle of the frame;
-  // a step to the left lands on the street: moon top-left over the trees, the three residents right of centre
-  // at the market's mouth, the free sky on the left for the text column. The stop is a slow move, not a halt
-  // (ease: the camera leaves it with some speed); two drift keys along the street while the text scrolls, then
-  // the turn west to the market.
-  // eye 1.26 m on the grass strip (the walk's eye height), az 238°, 3.6° up: the moon high top-left and the
-  // residents' feet clear of the bottom edge at 16:9 too (a lower eye makes room for both)
-  { stop: 'what', ease: 0.5, p: V(18.8, 3.82, -14.05), t: V(13.72, 4.2, -10.88) },
-  { p: V(18.35, 3.82, -13.85), t: V(13.16, 4.13, -10.86) },                          // drift west along the street (az 240°)
-  { p: V(17.85, 3.81, -13.65), t: V(12.71, 4.06, -11.98) },                          // (az 252°: the turn begins); residents grow a little
-  // the turn: past the residents to the north-west (az 292°): they leave the frame on the left before
-  // 'How it works' (a centred column) rises over them
-  { p: V(17.2, 3.8, -13.45), t: V(11.64, 4.02, -15.7) },
-  // --- PROVISIONAL from here on (kept clear of the residents: ≥ 1.5 m)
-  { stop: 'how', p: V(16.8, 3.8, -13.3), t: V(12.2, 3.94, -17.16) },                 // the market, looking NW (az 310°): the stall, fence, Aggie's house; residents out of frame left
+  // --- 'what' (residents scene, 2026-12-05): out of the door the camera walks west along the grass strip in
+  // front of the study, sinking as it goes and keeping its eye on the bench across the street (the view swings
+  // from south-west through south), and stops north-west of the bench, low, looking SOUTH-EAST and a little up at
+  // the three: Ned and Aggie on the bench facing it, Martin standing left, the house and the trees behind them and
+  // the sentence standing on the road behind Martin (spell.js). Eye 1.1 m over the paving: low, not on the ground. The stop is a slow
+  // move, not a halt (ease); two drift keys while the section scrolls, then a turn right (through south and west)
+  // to the market.
+  { p: V(18.35, 3.8, -14.55), t: V(15.5, 3.75, -10.9) },                            // through the doorway (x 18.09-18.90), the bench ahead-right
+  { p: V(16.3, 3.5, -14.35), t: V(15.75, 3.68, -11.15) },                             // west along the strip, sinking
+  { p: V(14.0, 3.42, -14.4), t: V(15.65, 3.66, -11.2) },                              // level with the bench: looking south
+  { stop: 'what', ease: 0.5, p: V(11.7, 3.3, -14.2), t: V(15.58, 3.62, -11.23) },
+  { p: V(11.6, 3.32, -14.0), t: V(15.5, 3.64, -11.1) },                            // drift
+  { p: V(11.5, 3.36, -13.8), t: V(15.2, 3.68, -10.75) },
+  // the turn right, the long way round (the look target must not pass through the camera): south, then west
+  { p: V(11.45, 3.5, -13.7), t: V(11.0, 3.8, -9.8) },
+  { p: V(11.45, 3.55, -13.6), t: V(7.8, 3.9, -12.6) },
+  // --- PROVISIONAL from here on
+  { stop: 'how', p: V(11.5, 3.75, -13.6), t: V(7.8, 3.94, -16.6) },                  // the market, looking NW
   { stop: 'envoi', p: V(15.8, 3.8, -12.5), t: V(10.6, 3.6, -15.2) },                 // market edge, stalls to the north-west
   { stop: 'credits', p: V(14.8, 3.8, -11.4), t: V(18.5, 4.3, -16.2) },               // looking NE back at the study's open door
 ];

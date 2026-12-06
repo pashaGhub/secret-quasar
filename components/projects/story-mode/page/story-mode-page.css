@@ -731,41 +731,214 @@
   }
 }
 
-/* What Story Mode is: the heading, one statement in the display face, one short paragraph */
-.smp-what-lead {
-  margin: 0 0 1rem;
-  font: 500 clamp(1.3rem, 4.8cqi, 1.6rem)/1.4 var(--smp-display);
+/* ── the residents (the 'what' stop). The heading, "NPCs Suddenly Become Characters With Their Own
+   Personalities!", is quiet lettering of light: the page's serif in italic, mixed case (capitalised words, not
+   capitals), pale gold with a soft amber glow; no gradient, no hard shadow. In flow (default): a centred heading,
+   then the residents' three lines as short quotes with their names. On the desktop stage the heading is a small
+   sentence hanging in the air over the residents (scene: anchors 'what-spell', a quad facing the stop's camera,
+   drawn ~1:1 there; --smp-anchor-w = its projected width), unseen until the camera arrives; then it appears by
+   itself, letter by letter in one smooth sweep (data-smp-ink="on"; --d per letter; the scene's few sparks follow
+   the same sweep: spell.js). The quotes are visually hidden there (the scene draws them as the residents'
+   overhead chat). No box, no plate. ── */
+.smp-spell-line {
+  margin: 0 0 1.5rem;
+  font: italic 500 clamp(1.4rem, 5.4cqi, 1.95rem)/1.3 var(--smp-serif);
   letter-spacing: 0.01em;
+  text-align: center;
   text-wrap: balance;
-  color: var(--smp-gold);
+  color: #ffe9bd;
+  text-shadow: 0 0 0.3em rgba(255, 170, 80, 0.5), 0 0 1em rgba(255, 130, 40, 0.22);
 }
-.smp-body .smp-what-lead { text-shadow: 0 2px 0 #140904, var(--smp-ink); }
+.smp-spell-row { display: inline; }
+.smp-spell-w { display: inline-block; }
+.smp-voices { display: grid; gap: 1rem; max-width: 30rem; margin: 0 auto; padding: 0; list-style: none; text-align: center; }
+.smp-voice-who {
+  display: block;
+  font: 600 0.7rem/1.4 var(--smp-display);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--sm-amber);
+}
+.smp-voice-line { font-style: italic; color: rgba(255, 228, 190, 0.9); }
 
-/* desktop stage: the passage is a caption column on the left of the street frame (the residents stand right
-   of centre, the moon is top-left above the column). It comes well after the standfirst, which gets its own
-   beat as the camera steps out of the door and is off screen when this stop arrives. */
-/* the room after it is the camera's drift along the street (while the text scrolls up) and its turn past the
-   residents to the market: long enough that the residents have left the frame before 'How it works' (a
-   centred column) rises over the place they stood */
-.smp-page[data-smp-stage="on"] .smp-what-reveal { margin-block: 62vh 95vh; margin-block: 62svh 95svh; }
-.smp-page[data-smp-stage="on"] .smp-what {
-  --smp-what-w: min(28rem, 33vw);
-  width: var(--smp-what-w);
-  margin: 0 0 0 calc(50% - 50vw + clamp(2.5rem, 9vw, 11rem));
-  container-type: inline-size;
+/* desktop stage: arrival (100 svh after the map's section: the walk along the street), a rest at the stop (data-smp-hold 0.55), then the drift
+   and the turn to the market. 'How it works' is not part of this scene: the height keeps its heading below the
+   viewport until the turn has taken the residents and the spell out of frame (they leave at ~0.6 of the way from
+   'what' to 'how'; the heading's top reaches the viewport's bottom edge at ~0.65) */
+.smp-page[data-smp-stage="on"] .smp-what { height: 230vh; height: 230svh; margin: 100vh 0 0; margin: 100svh 0 0; }
+.smp-page[data-smp-stage="on"] .smp-spell {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: var(--smp-anchor-w, 40rem);
+  aspect-ratio: 5 / 3;
+  margin: 0;
+  display: flex;
+  align-items: flex-end;     /* the sentence stands on the road: its last row at the quad's foot */
+  justify-content: center;
+  transform-origin: 0 0;
 }
-/* a soft local shade behind the column (no box): calms the trees and sky under the text */
-.smp-page[data-smp-stage="on"] .smp-what::before {
+.smp-page[data-smp-stage="on"] .smp-spell-line {
+  margin: 0;
+  font-size: calc(var(--smp-anchor-w, 24rem) * 0.106);
+  line-height: 1.12;
+  text-wrap: nowrap;
+  white-space: nowrap;
+}
+.smp-page[data-smp-stage="on"] .smp-spell-row { display: block; }
+/* on the stage the sentence writes itself once the camera arrives (data-smp-ink="on"): each letter gathers out
+   of a bright blur in reading order and cools to the resting gold */
+.smp-page[data-smp-stage="on"] .smp-spell-c { display: inline-block; opacity: 0; }
+.smp-page[data-smp-stage="on"] [data-smp-ink="on"] .smp-spell-c {
+  animation: smp-spell-appear 1.6s var(--d, 0s) both cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes smp-spell-appear {
+  0% { opacity: 0; filter: blur(0.3em); color: #fff; transform: translateY(0.14em) scale(1.18); }
+  40% { opacity: 1; color: #fffaf0; }
+  100% { opacity: 1; filter: blur(0); color: #ffe9bd; transform: none; }
+}
+.smp-page[data-smp-stage="on"] .smp-voices {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── the sound toggle (the residents' voices): a small speaker in the bottom-right corner, amber trim on a soft
+   shade (no plate). Shown by voices.js where there is something to hear (data-shown); data-state = on | off |
+   waiting (on, but the browser waits for a first click / key press before any sound) ── */
+.smp-sound {
+  position: fixed;
+  right: clamp(0.75rem, 2vw, 1.75rem);
+  bottom: clamp(0.75rem, 3svh, 1.75rem);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+}
+.smp-sound[data-shown] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.6s ease; }
+.smp-sound-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 171, 94, 0.32);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(6, 6, 14, 0.55), rgba(6, 6, 14, 0.25));
+  color: var(--smp-gold);
+  cursor: pointer;
+  transition: border-color 0.25s, box-shadow 0.3s, color 0.25s;
+}
+.smp-sound-btn:hover { border-color: rgba(255, 190, 120, 0.8); box-shadow: 0 0 18px -4px rgba(255, 150, 60, 0.7); color: #fff3cc; }
+.smp-sound-btn:focus-visible { outline: 2px solid var(--smp-gem); outline-offset: 3px; }
+.smp-sound-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px rgba(255, 150, 60, 0.55));
+}
+.smp-sound-cone { fill: rgba(255, 217, 160, 0.18); }
+.smp-sound-mute { display: none; }
+.smp-sound[data-state="off"] .smp-sound-btn { color: rgba(232, 220, 200, 0.6); }
+.smp-sound[data-state="off"] .smp-sound-wave { display: none; }
+.smp-sound[data-state="off"] .smp-sound-mute { display: inline; }
+.smp-sound[data-state="waiting"] .smp-sound-wave { opacity: 0.4; }
+/* the hint beside the button, only while the sound waits for the visitor's first click or key press: one line
+   of bright lettering with an arrow to the speaker, breathing slowly, and rings of light leaving the button */
+.smp-sound-hint {
+  position: relative;
+  display: none;
+  align-items: center;
+  gap: 0.6em;
+  font: 700 1.15rem/1.2 var(--smp-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* a band of white light runs through the gold letters */
+  color: transparent;
+  background: linear-gradient(100deg, #ffd08a 0%, #ffd08a 38%, #fff 50%, #ffd08a 62%, #ffd08a 100%) 100% 0 / 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 5px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 10px rgba(255, 150, 60, 0.85));
+  transform-origin: 100% 50%;
+  animation: smp-cue-shine 2.2s linear infinite, smp-cue-pulse 1.5s ease-in-out infinite;
+}
+/* sparks twinkling round the words */
+.smp-sound-spark {
+  position: absolute;
+  width: 0.7em;
+  height: 0.7em;
+  background: #fff6dc;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  opacity: 0;
+  animation: smp-cue-spark 1.9s ease-in-out infinite;
+}
+.smp-sound-spark:nth-of-type(1) { left: -0.9em; top: -0.5em; }
+.smp-sound-spark:nth-of-type(2) { left: 22%; top: 1.1em; animation-delay: 0.5s; width: 0.5em; height: 0.5em; }
+.smp-sound-spark:nth-of-type(3) { left: 47%; top: -0.75em; animation-delay: 1s; }
+.smp-sound-spark:nth-of-type(4) { left: 70%; top: 1.15em; animation-delay: 1.4s; width: 0.55em; height: 0.55em; }
+.smp-sound-spark:nth-of-type(5) { left: 86%; top: -0.7em; animation-delay: 0.25s; width: 0.5em; height: 0.5em; }
+@keyframes smp-cue-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes smp-cue-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes smp-cue-spark {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(45deg); }
+}
+.smp-sound-hint::after {
+  content: "";
+  width: 1.6em;
+  height: 0.7em;
+  background: #ffe2b0;
+  clip-path: polygon(0 40%, 68% 40%, 68% 0, 100% 50%, 68% 100%, 68% 60%, 0 60%);
+  filter: drop-shadow(0 0 4px rgba(255, 150, 60, 0.8));
+  animation: smp-cue-nudge 1.3s ease-in-out infinite;
+}
+@keyframes smp-cue-nudge {
+  0%, 100% { transform: translateX(-0.15em); }
+  50% { transform: translateX(0.2em); }
+}
+@keyframes smp-cue-ring {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.smp-sound[data-state="waiting"] .smp-sound-hint { display: inline-flex; }
+.smp-sound-btn { position: relative; }
+.smp-sound[data-state="waiting"] .smp-sound-btn {
+  border-color: rgba(255, 200, 130, 0.95);
+  box-shadow: 0 0 20px -2px rgba(255, 150, 60, 0.85);
+  color: #fff3cc;
+}
+.smp-sound[data-state="waiting"] .smp-sound-btn::after {
   content: "";
   position: absolute;
-  z-index: -1;
-  inset: -9rem -10rem -8rem -12rem;
-  background: radial-gradient(closest-side, rgba(4, 6, 16, 0.5), rgba(4, 6, 16, 0.3) 55%, transparent);
+  inset: -1px;
+  border: 1.5px solid rgba(255, 190, 120, 0.9);
+  border-radius: 50%;
   pointer-events: none;
+  animation: smp-cue-ring 1.8s ease-out infinite;
 }
-.smp-page[data-smp-stage="on"] .smp-what .smp-h2 { font-size: clamp(1.5rem, 1.9vw, 1.9rem); }
-.smp-page[data-smp-stage="on"] .smp-what-lead { font-size: clamp(1.55rem, 2.3vw, 2.15rem); line-height: 1.3; }
-.smp-page[data-smp-stage="on"] .smp-what-text { max-width: 26rem; }
+@media (prefers-reduced-motion: reduce) {
+  .smp-sound, .smp-sound-btn { transition: none; }
+  .smp-sound-hint, .smp-sound-hint::after { animation: none; }
+  .smp-sound-spark { animation: none; opacity: 0.8; }
+  .smp-sound[data-state="waiting"] .smp-sound-btn::after { animation: none; opacity: 0; }
+}
 
 /* How it works: Roman-numbered passages with run-in headings, one paragraph after another */
 .smp-passages { list-style: none; margin: 0; padding: 0; }

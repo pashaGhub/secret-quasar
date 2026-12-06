@@ -211,7 +211,126 @@ Checks (review re-check): closest geometry from the desk to the doorway: 0.33 m 
 of scroll (1450-3800) while it faces the camera (cos ≥ 0.72): nothing in front of it. `anchorError('map-page')`
 ≤ 0.05 px. Facing range [0.72, 0.9].
 
-## 'what' stop (as built, 2026-12-05)
+## 'what' stop: third version (2026-12-05, current; supersedes the staging and spell notes below)
+
+User feedback on the second version: the sentence too big and too loud on wide screens, Aggie should not cast it,
+camera to look south-east from low down, text in mixed case appearing by itself.
+
+- **Camera**: out of the door it walks west along the grass strip in front of the study, sinking and keeping its eye
+  on the bench, and stops north-west of the bench at (11.7, 2.92, -14.2) looking south-east and up at
+  (15.0, 3.8, -10.6): eye 0.73 m over the paving (2.19). Three keys from the door to the stop, two drift keys, then a
+  turn right the long way round (south, west) so the look target never passes through the camera. 'how' moved to
+  (11.5, 3.75, -13.6) looking NW; still provisional, like 'envoi' and 'credits'.
+- **Residents**: Ned unchanged on the bench (he faces the camera now). Aggie (13.7, -9.5) ry 2.92, behind the
+  bench's west end (frame right). Martin (16.35, -10.95) ry -1.85, off its east end (frame left).
+- **Sentence**: independent of Aggie (her conjuring, the spark stream from her hand and the wait of the first
+  conversation cycle are removed; the conversation starts when the residents come into earshot). Quad 2.4 x 0.8 m
+  at (14.6, 4.9, -10.2), shown only when seen nearly head-on (facing 0.62-0.86). Text "NPCs Suddenly Become
+  Characters With Their Own Personalities!" in the page's serif stack, italic, mixed case (Cinzel has no lowercase),
+  pale gold with a soft glow. It appears letter by letter in one overlapping sweep (each letter 1.6 s from a bright
+  blur, 3.2 s for the whole sentence). Sparks: 46 small glints and 28 motes.
+- **Scroll room**: 100 svh before the passage (was 62) for the longer walk.
+- **Sound**: default on. Browsers keep a page silent until the first click or key press; the controller now also
+  starts at once when the page already had one (navigator.userActivation), e.g. after arriving through a site link.
+- The pale block at the house corner behind Martin (x 18.0, z -10.9) is the game's own stonework, not a missing
+  texture.
+
+### Fourth pass (2026-12-05, current; overrides the third version where they differ)
+
+- **Aggie sits** on the bench beside Ned (x 14.52, Ned moved to x 15.45), arms crossed: `aggie_sit_idle` = the bench
+  sit with the upper body of the game's `rd_knight_crossed_arms` (anim 2256), `aggie_sit_laugh` for her line
+  (video-studio recipe `story-mode-residents.json`; `aggie_sk` re-exported with `sit_bench` and `arms_crossed`).
+  residents.glb 186 KB, 3 draw calls.
+- **Camera** a little higher: 'what' at (11.7, 3.3, -14.2) looking at (15.0, 3.62, -10.6), eye 1.1 m over the paving.
+- **Title stands on the road** like a character: upright quad 2.0 x 1.2 m, foot on the road (ground 2.44) at
+  (17.57, -11.83), behind Martin on his right (frame left of him), facing the 'what' camera horizontally. Four rows.
+- **Sound sign**: "Click Anywhere for Sound" also stands in the scene (anchor `what-sound`, 1.14 x 0.38 m on the
+  paving right of the bench at (13.2, -10.2)), only while the toggle's state is `waiting`; the corner hint is
+  larger and breathes.
+
+### Title in WebGL (2026-12-05, replaced on 2026-12-06)
+
+The 'what' heading on the stage is no longer DOM text: `title3d.js` draws it as an object in the scene, in the same
+upright quad (2.0 x 1.2 m at (17.57, 3.06, -11.83)). The rows are drawn once into a 2048 px canvas (the serif stack,
+italic; red = reading order, green = a dark rim) and shown on 14 stacked cut-out planes over 4.5 cm (front = lit
+face, the rest = sides), depth-written, plus an additive halo behind. Residents and scenery occlude it. Each letter
+gathers out of a dust of points in reading order (SPELL.at / len, 1.5 s per letter). The DOM heading stays in the
+markup, `visibility: hidden` on the stage (it still triggers the start and is the heading in flow). The sparks
+(spell.js) take their rows from the title.
+
+## 'what' stop: the residents scene (as built, 2026-12-05, second version)
+
+One shot, one compact group at the street bench right outside the study (the user: "characters should stand closer
+to save space for other sections on the market"): the market square, its stalls and the road to it are free for
+later sections. Replaces the first version below (residents spread toward the market, text column over the sky).
+
+**Bench** (measured in `draynor.glb`): x 14.07-15.94, z -10.83 … -10.20, paving y 2.1875; seat plank tops y 2.633
+(0.446 m up, front edge z -10.70); front rail z -10.83 … -10.775 (top 0.39 m); backrest on the south side, slats from
+z -10.30 / -10.20 at the seat to ≈ -10.13 at the top (y 3.11, leans back ~11°); faces north. The ground east of
+x 16.05 rises toward the road (2.20 → 2.44 by x 17): nobody stands there. Note: a ray cast from above lands on the
+planks (2.633): Ned's ground ray starts at y 2.5 (`fromY`).
+
+| Resident | GLB (x, z), ground | `rotation.y` | pose / clips |
+|---|---|---|---|
+| `ned` | 15.0, -10.66, origin on the paving 2.1875 (no lift) | π + 0.35 (north, turned toward Aggie; the most the bench allows) | seated on the front of the seat: `ned_sit_idle` loop, `sit_nod` with his line, `sit_scratch` / `sit_think` in the rest. Checked triangle-against-triangle in the asset step: butt 3.7 mm above the planks, soles 1.4 mm into the paving, back 17 cm in front of the backrest |
+| `aggie` | 13.70, -11.15, ray + 0.045 | 1.6 (east, toward Ned and the camera) | 1.36 m from Ned, just past the bench's west end (closest vertex over all clips 4.8 cm from the bench end's x where they overlap in z); conjures (her `think` clip: a quick 0.55 s raise to its peak, held 2.6 s, right hand up), then `laugh` at 3.75 s; `laugh` again after her line except in the cycle that follows the conjuring |
+| `martin` | 15.80, -9.68, ray + 0.045 | π + 0.2 (north, toward the pair and the street) | 1.10 m from Ned, just behind the backrest's east end (closest vertex over all clips 7 cm behind the backrest's top); `shrug` with his line, `nod` in the rest |
+
+Overhead chat bases: head height + 0.14 m (Ned 1.36, Aggie 1.75, Martin 1.65 above their ground).
+
+**Aggie's spell** (the section heading, anchor `what-spell`): a 4.2 x 1.4 m quad centred (13.84, 5.3, -11.55)
+(review fix: moved with the stop's turn to the left), turned at layout to face the 'what' camera head-on, ≈ 6 m from
+it. At 1440 x 900 the heading box spans x ≈ 632-1365, y ≈ 114-308 (font 54 px, capitals ≈ 38 px), right of the moon
+(centre x ≈ 560, y ≈ 130) and above the chat lines (tops at y ≈ 390). Three rows ("NPCs suddenly become / characters with their / own personalities!"), the home
+section's title gradient (#fff3cc → #ffd27a → #ff9a3c → #b84f18), dark drop shadow and warm glow; each word ignites
+(hot, bright, glow flaring) in reading order from 1.0 s after the camera arrives over 2.3 s (`SPELL` in lines.js),
+settles in 1.5 s, then a sheen runs through it every 9 s. Lit while the camera is within -0.12 … +0.45 of the stop
+(so a reload mid-drift still shows it); wiped only back near the map.
+Sparks (`spell.js`, one THREE.Points, additive, depth-tested, no depth write, all motion in the vertex shader):
+80 sparks streaming from Aggie's raised right hand (`aggie_g27`) to the letter igniting when they land (0.7-3.0 s),
+170 four-point glints on the rows' inked extents (and 15 % in the air round them) that flare as the sweep passes and
+then keep a calm shimmer (baseline 0.3, a twinkle every 1.8-4.6 s each: about twice as many lit at once as the first
+build), 120 warm motes (golden dust) rising slowly round and a little wider than the sentence. Projected quad vs the DOM box: within 13 px.
+
+**Conversation** (`lines.js`, `buildSchedule` in residents.js): Aggie "A hundred years they walked straight past me.
+Now they stop and listen." (laugh as it ends), Ned "Forty years at sea, and at last somebody asks." (sit_nod 0.15 s in),
+Martin "Mind the marigolds. They have feelings too, you know." (shrug 0.35 s in). 1.4 s lead, 1.5 s gaps, 6 s rest
+with idle gestures, then again. The FIRST cycle waits for the spell: before it the three only idle; it starts as
+Aggie's conjuring cackle ends (spell start + 3.75 s + her laugh clip), with a 0.4 s lead and no second laugh after
+her line, so the theme line is the first thing said. Once the spell has been cast (coming back from the market, or
+scrolling back and forth) the conversation starts at once, faint from the doorstep. Each line lasts its voice clip's length, or 0.6 s + 0.058 s per character without one
+(4.7 / 3.3 / 3.7 s); the overhead text stays 0.5 s longer. On the stage it runs from the door exit (see above) and stops when the camera
+has turned away; chat text shows from progress what-0.35 to what+0.6 AND only while its speaker's head is inside the
+frame (fades from |screen x| 0.72 to 0.92, gone behind the camera): no line in the sky with nobody under it. The page carries the three lines once as real text (a list, visually hidden on the stage).
+
+**Voices** (`voices.js`): files `public/projects/story-mode/voices/aggie.mp3`, `ned.mp3`, `martin.mp3` (`.m4a` /
+`.ogg` also accepted; the first type the browser can play wins). The page lists the files that exist when it is
+built (`data-smp-voices`), so a missing clip makes no request at all. Clips are fetched and decoded (OfflineAudioContext)
+from the map stop on. Volume = earshot(progress) x min(1, 5.6 m / distance to the speaker's head); earshot: 0.07 in the
+doorway, 0.26-0.47 on the doorstep, 0.93 at the stop, 0.96 early in the drift, 0.5 mid-turn, 0 once turned away;
+stereo pan = screen x of the speaker's head x 0.5 (±0.6 max). One clip at a time; nothing while the tab is hidden.
+Unlock: the AudioContext is created on the first pointerdown / keydown anywhere (scroll does not count). Toggle:
+bottom-right corner, 44 px round button, localStorage `smp-sound` ('on' | 'off', default on), shown on the stage
+from just before the map stop onward (never on the hero) and in flow while the section is near, ONLY when at least
+one clip exists. States: on / off / waiting ("Click anywhere for sound" hint, 0.8 rem small caps); the click that unlocks sound on the
+toggle itself keeps it on. In flow (no stage) sound plays only after the user presses the toggle in this visit. Leaving the page
+(client-side navigation) suspends the AudioContext; coming back resumes it.
+
+**Camera keys** (path.js):
+
+| Key | p | t | note |
+|---|---|---|---|
+| door (unchanged) | 18.50, 3.82, -15.75 | 18.5, 3.92, -11.5 | the path passes the doorway at x 18.55-18.64 |
+| **what** (stop, `ease: 0.5`, hold 0.55) | 18.72, 3.70, -14.50 | 15.25, 4.00, -10.82 | 0.5 m from the study's wall, eye 1.14 m over the grass (1.51 m over the paving), az 223.4° (review fix: 10° left of the first build, so the market stalls take the right ≈ 20 % instead of 40 %; the study's eave at the left edge), 3.4° up; moon whole near the top (16:10 y ≈ 13 %, 16:9 ≈ 9 %), boots inside the bottom edge (16:9 ≈ 95 %) |
+| drift | 18.50, 3.72, -14.20 | 14.90, 3.98, -10.70 | az 225.8° |
+| drift | 18.00, 3.76, -13.85 | 13.98, 3.93, -11.11 | az 235.7°, the turn begins |
+| turn, how, envoi, credits | unchanged | | the residents and the spell leave the frame at ≈ 0.6 of the way from 'what' to 'how' |
+
+Section heights on the stage: 'what' 62 svh margin + 230 svh (was 175): at 1440 x 900 arrival 4110, rest to 4605,
+'how' stop 6248; the 'How it works' heading reaches the viewport's bottom edge at ≈ 5690 (0.66 of the way), after
+the residents are out of frame.
+
+## 'what' stop (first version, 2026-12-05, superseded)
 
 The street outside the study, at the mouth of the market. Ground by ray cast (the paving is y 2.188 there).
 Clear ground measured from the GLB: grass strip z -15..-13.5 (y 2.56), road z -13.5..-11.2 (2.44-2.5) between the
@@ -356,3 +475,34 @@ furniture to move), `--pad`.
 The geometry and textures are Old School RuneScape game assets (c) Jagex Ltd., extracted from the game cache for this
 fan/portfolio page (the GLB's `asset.copyright` says so). Same footing as the existing Story Mode assets; not for
 redistribution outside the site.
+
+### Title as a monument (2026-12-06, rejected the same day)
+The user rejected the first WebGL title ("more cinematic, like 20th Century Studios, standing on the road behind
+the farmer; keep font and style"). `title3d.js` was rewritten:
+- Same typeface, italic, gold face, dark rim. Every row is set to the same width, so the four rows stack into a block.
+- The letters are a relief: one box (2.0 x 1.3 x 0.3 m) whose fragment shader walks the view ray through the canvas
+  outline (56 steps + 6 refinements) and writes `gl_FragDepth`. True sides and perspective, no font file needed.
+- A two-step plinth under the letters, four slow searchlights behind (additive strips turned to the camera).
+- The block is turned `TITLE_TURN` = 0.5 rad away from the 'what' camera (`mount.js`) so the thickness shows.
+- Appearing: plinth and searchlights first, then each letter fades up from a flash in reading order; a gleam
+  crosses the faces every 11 s. The dust dissolve is gone.
+Checked at 1600x900 on a dev server started in the worktree: it renders, no console errors, letters appear in
+reading order, the block stands left of Martin (centre 17.4, 3.11, -11.67). Searchlight feet were moved to the
+block's left (the house hides the sky on its right). Open: frame rate of the relief on weak GPUs, phone layout.
+
+### Back to the flat title, camera turned (2026-12-06, current)
+The user rejected the monument ("looks terrible; keep the previous style without 3D, still across the road; too
+much space on the right, change the camera angle to give the title room").
+- The heading is the DOM text again (anchor `what-spell`, italic serif, gold glow), 2.9 x 1.74 m at
+  (17.84, 3.33, -12.19). Each letter gathers out of a bright blur in reading order (`.smp-spell-c`,
+  `smp-spell-appear`, delays from `SPELL.at` / `SPELL.len`). The sparks take the rows from the DOM layout.
+- `title3d.js` is no longer imported (file kept, unused, until the user says to delete it).
+- The 'what' camera looks about 10 degrees further left (targets of the five keys round the stop moved by
+  about +0.55 x, -0.6 z): the residents sit right of centre, the title has the left third.
+- The sound sign moved to the paving in front of the residents (14.95, 2.42, -12.05), 0.9 x 0.3 m.
+- Same day, on request ("on the angle across the road"): the heading is turned `TITLE_TURN` = 0.6 rad about the
+  vertical (left end nearer the camera, the rows recede toward the house), 2.7 x 1.62 m at (17.4, 3.27, -12.5);
+  the anchor's `facing` range is [0.4, 0.65].
+- Same day: the sound sign standing in the scene (`.smp-cue`, anchor `what-sound`) was removed on request; the
+  only hint is the one line beside the speaker button, with an arrow nudging toward it and rings of light
+  leaving the button while the sound waits for a first click.

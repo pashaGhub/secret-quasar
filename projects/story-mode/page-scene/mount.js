@@ -23,7 +23,9 @@ import { createSky } from './sky.js';
 import { createLightRig, loadWorld, FOG, STUDY, PARCHMENT_LIGHT, PARCHMENT_FLICKER } from './world.js';
 import { createMapGlow } from './map-glow.js';
 import { createScry } from './scry.js';
-import { loadResidents } from './residents.js';
+import { loadResidents, buildSchedule } from './residents.js';
+import { createSpell } from './spell.js';
+import { getVoices } from './voices.js';
 import { createAnchors } from './anchors.js';
 import { createPath, createScrollMap, spring, aimAt, KEYS, STOP_NAMES } from './path.js';
 
@@ -38,6 +40,19 @@ const STAGE_MQ = '(min-width: 900px) and (min-height: 520px) and (hover: hover) 
 /** the camera keeps this horizontal FOV (46° vertical at 16:10, ~41.5° at 16:9), so the hero framing — the
  * Wise Old Man left, the window centre-right — holds across desktop aspects; vertical 40–78° */
 const HERO_HFOV = 68.5;
+/** The 'what' heading (anchors 'what-spell'): the sentence stands on the road like one more character, left of
+ * Martin in the frame, an upright quad whose foot is on the road, turned to the 'what' camera. 5:3 = the CSS
+ * box's aspect */
+/** the heading stands at an angle across the road, not square to the camera (rad, about the vertical) */
+const TITLE_TURN = 0.6;
+const SPELL_QUAD = { center: new THREE.Vector3(17.4, 3.27, -12.5), width: 2.7, height: 1.62 };
+/** it stands upright and faces the 'what' camera (horizontally), before its turn */
+const WHAT_P = KEYS.find((k) => k.stop === 'what')?.p ?? new THREE.Vector3(11.7, 3.3, -14.2);
+const uprightTo = (c) => new THREE.Vector3(WHAT_P.x - c.x, 0, WHAT_P.z - c.z).normalize();
+/** the street outside the study (the camera must be in it for the spell to show: never through the walls) */
+const OUTDOORS = new THREE.Box3(new THREE.Vector3(6, 2, -15.0), new THREE.Vector3(34, 12, -2));
+/** voices: the distance (m) at which a speaker is at full volume; nearer is not louder */
+const VOICE_REF = 5.6;
 
 /**
  * @param {HTMLElement} root
@@ -128,12 +143,22 @@ export function mountStoryScene(root, stage, { page }) {
         normal: STUDY.map.text.normal, room: STUDY.room, passive: true,
         facing: [0.72, 0.9],
       },
+      // Aggie's spell in the sky at the 'what' stop: the section's heading, turned at layout to face the stop's
+      // camera; it stays put in the world as the camera drifts and turns away. Outdoors only
+      {
+        name: 'what-spell', center: SPELL_QUAD.center, width: SPELL_QUAD.width, height: SPELL_QUAD.height,
+        normal: uprightTo(SPELL_QUAD.center).applyAxisAngle(new THREE.Vector3(0, 1, 0), TITLE_TURN), room: OUTDOORS, passive: true,
+        facing: [0.4, 0.65],
+      },
     ]);
     const heroWindow = anchors.get('hero-window');
     const deskPage = anchors.get('desk-page');
     const mapPage = anchors.get('map-page');
     const deskKey = KEYS.find((k) => k.stop === 'desk');
     const mapKey = KEYS.find((k) => k.stop === 'map');
+    const whatSpell = anchors.get('what-spell');
+    const whatKey = KEYS.find((k) => k.stop === 'what');
+    const WI = STOP_NAMES.indexOf('what'), MI = STOP_NAMES.indexOf('map');
     // the ink: a stop's text writes itself once the camera has (nearly) arrived there (CSS transitions, started
     // by data-smp-ink="on"); it is wiped again only when the camera goes back most of the way to the stop before
     // (`t0`: the wall clock when it started, s, as the CSS transitions run: the map's route lights as its second
@@ -141,8 +166,11 @@ export function mountStoryScene(root, stage, { page }) {
     const inks = [
       { item: deskPage, i: STOP_NAMES.indexOf('desk'), on: false, el: null, t0: 0 },
       { item: mapPage, i: STOP_NAMES.indexOf('map'), on: false, el: null, t0: 0 },
+      // the spell also ignites when the page is opened (or jumped to) during the drift after the stop
+      { item: whatSpell, i: STOP_NAMES.indexOf('what'), on: false, el: null, t0: 0, late: 0.45 },
     ].filter((k) => k.item && k.i > 0);
     const mapInk = inks.find((k) => k.item === mapPage);
+    const whatInk = inks.find((k) => k.item === whatSpell);
     /** when the map's route starts to light, s after its ink starts (the markup's timing: data-smp-route) */
     let routeAt = 0;
     const setInk = (ink, on) => {
@@ -164,11 +192,20 @@ export function mountStoryScene(root, stage, { page }) {
     disposers.push(() => { anchors.clear(); clearFades(); });
     const stageMq = matchMedia(STAGE_MQ);
     let staged = false;
+    // the residents' voices (voices.js): the scene drives them on the stage; off it the toggle's own in-flow mode
+    const voices = getVoices();
+    disposers.push(voices.acquire());
+    disposers.push(() => { voices.setMode('flow'); voices.setShown(false); });
 
     let world = null;
     let scry = null;
     let mapGlow = null;
     let residents = null;
+    let spell = null;
+    // the residents' conversation: its clock (s into `sched`, < 0 = not running) and this cycle's schedule
+    let ct = -1, sched = null, lastLine = -1, schedVer = -1;
+    const voiceDur = (who) => voices.duration(who);
+    const _ndc = new THREE.Vector3(), _toHead = new THREE.Vector3(), _right = new THREE.Vector3();
     let running = false, raf = 0, last = 0, lost = false, time = 0, firstFrame = false, lastFade = -1, overridden = false;
     const P = new THREE.Vector3(), T = new THREE.Vector3(), heroT = new THREE.Vector3();
     let vw = 1, vh = 1, sizedW = 0, sizedH = 0, sizedPR = 0;
@@ -198,6 +235,8 @@ export function mountStoryScene(root, stage, { page }) {
         staged = nextStage;
         setStage(staged);
         if (!staged) { anchors.clear(); clearFades(); lastFade = -1; inks.forEach((k) => setInk(k, false)); }
+        voices.setMode(staged ? 'stage' : 'flow');
+        if (!staged) { voices.setShown(false); ct = -1; }
       }
       anchors.bind();
       for (const k of inks) {
@@ -222,6 +261,22 @@ export function mountStoryScene(root, stage, { page }) {
         camera.lookAt(mapKey.t);
         anchors.size('map-page', camera, vw, vh, { min: 240, max: 1400 });
         routeAt = parseFloat(mapPage.el.dataset.smpRoute ?? '') || 0;
+      }
+      if (staged && whatSpell?.el && whatKey) {
+        // the sentence is drawn ~1:1 at the 'what' camera; the sparks follow its rows' layout
+        camera.position.copy(whatKey.p);
+        camera.lookAt(whatKey.t);
+        const W = anchors.size('what-spell', camera, vw, vh, { min: 220, max: 900 });
+        if (W) {
+          // the sparks follow the rows as the page laid them out (the box is not transformed in layout terms)
+          spell?.setFrame(whatSpell.right, whatSpell.up, whatSpell.normal);
+          const box = whatSpell.el, bw = box.offsetWidth, bh = box.offsetHeight;
+          const rows = [...box.querySelectorAll('.smp-spell-row')].map((r) => ({
+            box: [r.offsetLeft / bw, r.offsetTop / bh, (r.offsetLeft + r.offsetWidth) / bw, (r.offsetTop + r.offsetHeight) / bh],
+            chars: r.textContent.length,
+          }));
+          if (rows.length && bw && bh) spell?.setRows(rows);
+        }
       }
       camera.position.copy(path.pos.points[0]);
       if (staged && heroWindow?.el) {
@@ -264,7 +319,7 @@ export function mountStoryScene(root, stage, { page }) {
       if (staged) {
         for (const k of inks) {
           if (!k.item.el) continue;
-          if (!k.on && k.item.alpha > 0.6 && Math.abs(prog - k.i) < 0.12) setInk(k, true);
+          if (!k.on && k.item.alpha > 0.6 && prog > k.i - 0.12 && prog < k.i + (k.late ?? 0.12)) setInk(k, true);
           else if (k.on && prog < k.i - 0.75) setInk(k, false);
         }
       }
@@ -332,11 +387,66 @@ export function mountStoryScene(root, stage, { page }) {
       // the walls), up as the camera steps through the door
       const inHouse = P.x > STUDY.min.x && P.x < STUDY.max.x && P.z < -14.7;
       rig.setStreet(inHouse ? THREE.MathUtils.smoothstep(P.z, -15.2, -14.7) : 1);
-      // overhead chat: desktop stage, around the 'what' stop only (gone before the turn, where 'How it works'
-      // rises over the residents)
-      const wi = STOP_NAMES.indexOf('what');
-      const chat = staged ? THREE.MathUtils.smoothstep(prog, wi - 0.15, wi - 0.05) * (1 - THREE.MathUtils.smoothstep(prog, wi + 0.4, wi + 0.5)) : 0;
-      residents?.update(time, P, chat);
+      // overhead chat: desktop stage, from the grass strip outside the door to the turn (gone before 'How it
+      // works' rises over the residents)
+      const ss = THREE.MathUtils.smoothstep;
+      const chat = staged ? ss(prog, WI - 0.35, WI - 0.2) * (1 - ss(prog, WI + 0.45, WI + 0.6)) : 0;
+      // earshot (0..1): faint as the camera steps out of the door, full at the 'what' stop, fading as it walks on
+      // toward the market (the path comes nearer to the bench there, so plain distance would get louder)
+      const earshot = staged && !calm
+        ? (0.3 * ss(prog, WI - 0.45, WI - 0.3) + 0.7 * ss(prog, WI - 0.3, WI - 0.03)) * (1 - ss(prog, WI + 0.3, WI + 0.7))
+        : 0;
+      if (staged) {
+        const near = prog > MI - 0.15;
+        voices.setShown(near);
+        // load the clips (only those that exist) well before the door, so the lines are timed by them
+        if (near) voices.prepare();
+      }
+      const spellT = staged && whatInk?.on ? performance.now() / 1000 - whatInk.t0 : -1;
+      // the conversation runs while the residents are in earshot (from its start each time the camera comes
+      // back); off the stage it only paces their gestures. The sentence in the sky is not theirs: it
+      // appears by itself, whatever they are saying
+      if (residents) {
+        if (!staged) {
+          sched ??= buildSchedule(voiceDur);
+          ct = calm ? -1 : time % sched.period;
+        } else if (earshot > 0) {
+          if (ct < 0) { ct = 0; sched = buildSchedule(voiceDur); schedVer = voices.version; lastLine = -1; }
+          else ct += dt;
+          if (ct >= sched.period) {
+            ct -= sched.period;
+            sched = buildSchedule(voiceDur); schedVer = voices.version; lastLine = -1;
+          }
+          // clips decoded after this cycle was planned: re-plan it while nobody speaks yet
+          else if (schedVer !== voices.version && ct < sched.lines[0].start - 0.1) {
+            sched = buildSchedule(voiceDur); schedVer = voices.version;
+          }
+        } else if (ct >= 0) { ct = -1; lastLine = -1; voices.stop(); }
+      }
+      residents?.update(time, P, chat, sched, ct, camera);
+      // the voice of the line being spoken: started with it, its volume and pan following the camera
+      if (residents && staged && ct >= 0 && sched) {
+        const l = sched.lines.find((x) => ct >= x.start && ct < x.start + x.len);
+        const head = l ? residents.head(l.who) : null;
+        if (l && head) {
+          const d = P.distanceTo(head);
+          const gain = earshot * Math.min(1, VOICE_REF / Math.max(d, 0.5));
+          _ndc.copy(head).project(camera);
+          let pan = _ndc.x;
+          if (_ndc.z > 1) {     // behind the camera: only which side
+            _right.setFromMatrixColumn(camera.matrixWorld, 0);
+            pan = Math.sign(_toHead.copy(head).sub(P).dot(_right));
+          }
+          pan = THREE.MathUtils.clamp(pan * 0.5, -0.6, 0.6);
+          if (l.i !== lastLine) {
+            lastLine = l.i;
+            if (ct - l.start < 0.4) voices.play(l.who, gain, pan);
+          } else if (voices.playing(l.who)) voices.mix(gain, pan);
+        }
+      }
+      // the few sparks round the heading in the sky
+      spell?.update(spellT, time, staged ? whatSpell.alpha : 0,
+        (vh * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
       sky.update(time, camera, renderer.getPixelRatio());
 
       renderer.render(scene, camera);
@@ -440,13 +550,16 @@ export function mountStoryScene(root, stage, { page }) {
         world = w;
         scry = createScry(scene, w.glow, { calm: motion.value });
         mapGlow = createMapGlow(scene, STUDY.map.dashes, STUDY.map.star);
+        spell = createSpell(scene, SPELL_QUAD);
+        disposers.push(() => spell?.dispose());
         layout();
         spr.set(scroll.progress(scrollY));
         // compile while the CSS night still shows, then take the render slot
         renderer.compile(scene, camera);
         // dev-only handle for inspection from the console
         if (process.env.NODE_ENV !== 'production') root.__smpScene = {
-          THREE, scene, camera, renderer, world, path, anchors, mapGlow,
+          THREE, scene, camera, renderer, world, path, anchors, mapGlow, spell, voices,
+          get convo() { return { ct, sched, lastLine }; },
           snap() { spr.set(scroll.progress(scrollY)); frame(0); },   // skip the spring (headless checks)
           /** max distance (px) between the DOM player's corners (its computed matrix3d) and the engine's projected quad */
           anchorError(name = 'hero-window') {

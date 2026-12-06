@@ -747,3 +747,45 @@ orange-tan and the text lost contrast); the route's glow calmer (hold 0.38, core
 dash so they no longer pile up where dashes meet; the map stop 7 cm closer (0.88 m from the wall: capitals 22 px
 nominal, 19-21.6 px on screen at 1440 x 900, the doorway still at the right edge); the walk past the stair foot
 mid-aisle and the gaze before it turned a little right; the dev camera override restores the FOV when cleared.
+
+### 'What' stop, second version: the residents scene (2026-12-05)
+
+The user's direction: "NPCs you've known for a hundred years suddenly become characters with their own
+personalities", said by Aggie and on screen as sparkling magic text like the home section's ("NPCs suddenly become
+characters with their own personalities!"); some residents on the bench; all three in one shot; short voice clips
+heard even from far, with a mute that persists; no name labels. Late adjustments: "characters should stand closer to
+save space for other sections on the market"; "how it works is out of scope of this scene".
+
+- **Staging**: one compact group at the street bench right outside the study. Ned sits on the bench (new seated clips
+  from the game's garden-bench sit loop, re-exported into `residents.glb`), Aggie stands at its west end and does
+  the magic (raises her hand, sparks stream from it, she cackles), Martin stands behind its east end (shrugs, nods).
+  Market square, stalls and the road to it stay free.
+- **Heading**: the old "What Story Mode is" h2, lead and paragraph are gone. The section's one h2 is the sentence,
+  pinned in the sky over the group (anchor `what-spell`, facing the stop's camera, world-anchored), in the home
+  title's gold gradient; the words ignite in reading order with 3D sparks (`spell.js`), then a slow sheen. No plate.
+- **Conversation**: three new lines (`lines.js`), one at a time as yellow overhead chat, each with its speaker's
+  gesture, looping with pauses; the lines are also real text (a list, visually hidden on the stage).
+- **Sound**: `public/projects/story-mode/voices/<aggie|ned|martin>.mp3` (or .m4a / .ogg), not recorded yet; the
+  page lists only files that exist (no requests, no 404s); lines last as long as their clips; volume by the
+  camera's progress and distance, stereo pan by screen position; unlock on the first click / key press; toggle in
+  the bottom-right corner (persists in localStorage `smp-sound`), shown from the map stop on and only when clips
+  exist; in flow only after pressing it.
+- **Camera**: the 'what' stop moved to the grass strip right outside the door (0.5 m from the wall, low eye, the
+  moon whole at 16:9 too), two drift keys, the old turn. The section is taller (230 svh) so 'How it works' only
+  rises after the turn has taken the residents out of frame.
+- **Fallback**: the heading in flow, then the three lines as quotes with the speakers' names.
+- Numbers, keys and checks: docs/story-mode-draynor-notes.md "'what' stop: the residents scene".
+
+Results: checked at 1440 x 900 (map stop unchanged; the door exit with the group and the moon; arrival with Aggie's
+hand up and the spark stream; the lit sentence with a chat line; mid-drift; the turn; the market after the turn with
+'How it works' still below the fold), 1920 x 1080 at the stop, 375 px mobile (in-flow fallback). Sound tested with
+three temporary tone files (removed afterwards): line timing follows the clips, nothing plays before a gesture, the
+unlock click on the toggle keeps sound on, mute persists across a reload. Lint and build pass. Not checked: frame
+rate and real audio output on hardware; the real voice clips.
+
+Review fixes (2026-12-05): the stop and its drift turned ≈ 10° left toward the study (the market stalls now take the
+right ≈ 20 % of the arrival frame instead of 40 %; turning further would fill the left with the study's wall), the
+spell moved with it; the first conversation cycle waits for Aggie's spell and opens with her theme line as her
+conjuring cackle ends (no double laugh); overhead lines fade when their speaker leaves the frame; a denser calm
+shimmer (glints twinkle more often, 120 motes instead of 46); a quicker hand raise; a readable sound hint (0.8 rem);
+the AudioContext is suspended when the page is left. Rechecked at 1440 x 900; lint and build pass.
