@@ -20,6 +20,7 @@ import {
   createRenderer, disposeRenderer, hasWebGL2, isMobile, lazyStart, pixelRatioCap, reducedMotion, renderSlot,
 } from '@/lib/scene';
 import { createSky } from './sky.js';
+import { createEdge } from './edge.js';
 import { createLightRig, loadWorld, FOG, STUDY, PARCHMENT_LIGHT, PARCHMENT_FLICKER } from './world.js';
 import { createMapGlow } from './map-glow.js';
 import { createScry } from './scry.js';
@@ -123,8 +124,21 @@ export function mountStoryScene(root, stage, { page }) {
     scene.add(camera);
     disposers.push(() => disposeRenderer(renderer, scene));
 
-    const rig = createLightRig(scene);
+    // the moon casts shadows on desktop: one 2048 px map over the whole cut, redrawn a few times a second (the
+    // village never moves; the characters only idle), not every frame
+    const shadows = !mobile;
+    if (shadows) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
+    }
+    let shadowTick = 0;
+    const rig = createLightRig(scene, { shadows });
     const sky = createSky(scene, { stars: mobile ? 3600 : 6500, calm: motion.value });
+    // mist, wisps and far lights beyond the edges of the cut
+    const edge = createEdge(scene, { light: mobile });
+    disposers.push(() => edge.dispose());
     const path = createPath();
     const stopEls = () => STOP_NAMES.map((n) => page.querySelector(`[data-smp-stop="${n}"]`));
     const scroll = createScrollMap(stopEls);
@@ -390,6 +404,7 @@ export function mountStoryScene(root, stage, { page }) {
         }
       }
 
+      const inHouseNow = P.x > STUDY.min.x && P.x < STUDY.max.x && P.z < -14.7;
       // lights: tome (flickers), window spill, candles
       const fl = calm ? 1 : 0.9 + 0.06 * Math.sin(time * 7.3) + 0.04 * Math.sin(time * 13.1 + 1.3);
       const s = rig.slots;
@@ -422,6 +437,13 @@ export function mountStoryScene(root, stage, { page }) {
         }
       }
       const u = world.mats.village.userData.u;
+      if (shadows) {
+        const sm = rig.key.shadow.map;
+        u.uShadowMap.value = sm ? sm.texture : null;
+        u.uShadowOn.value = sm ? 1 : 0;
+        // the characters' idles: their shadows follow at ~10 Hz while the camera is outdoors
+        if (!calm && !inHouseNow && ++shadowTick % 6 === 0) renderer.shadowMap.needsUpdate = true;
+      }
       for (let i = 0; i < s.length; i++) u.uLR.value[i] = s[i].range;
       rig.sync();
       world.tomeGlow.material.opacity = 0.5 * fl;
@@ -494,6 +516,7 @@ export function mountStoryScene(root, stage, { page }) {
       spell?.update(spellT, time, staged ? whatSpell.alpha : 0,
         (vh * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
       sky.update(time, camera, renderer.getPixelRatio());
+      edge.update(time);
 
       renderer.render(scene, camera);
       if (!firstFrame && !lost) {
@@ -639,6 +662,7 @@ export function mountStoryScene(root, stage, { page }) {
               if (disposed || lost) return;
               scene.add(r.group);
               residents = r;
+              if (shadows) renderer.shadowMap.needsUpdate = true;
               if (root.__smpScene) root.__smpScene.residents = r;
               if (motion.value) requestFrame();
             });
@@ -656,6 +680,7 @@ export function mountStoryScene(root, stage, { page }) {
               if (disposed || lost) return;
               scene.add(c.group);
               creators = c;
+              if (shadows) renderer.shadowMap.needsUpdate = true;
               if (root.__smpScene) root.__smpScene.creators = c;
               if (motion.value) requestFrame();
             });

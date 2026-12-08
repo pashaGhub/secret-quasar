@@ -668,3 +668,34 @@ position: fixed in the top left corner for the whole walk; the hero's own back l
 there. "On wider screens links are hidden below the screen" -> the poster quad is re-placed at every layout
 (mount.js): POSTER_DIST in front of the stop's camera, its lower edge 1.3 deg over the frame's lower edge for the
 current vertical FOV (checked at 1900 x 800: links at y 745-772 of 800; and at 1600 x 900).
+
+## Atmosphere pass (2026-12-08)
+
+User: "more ambient look: shadow casting from the light source of moon; smoke and mystic lights beyond the map
+edges; more colorful sky".
+
+- **Sky** (sky.js, still one dome shader): the horizon is teal under the moon and violet-rose on the far side
+  (`uHorizon` / `uHorizonFar` by azimuth), a thin afterglow hugging it, a deeper indigo zenith, the milky band
+  coloured like a nebula (magenta / teal by noise) and wide faint colour clouds off the band. First try had a wide
+  cyan wash round the moon that turned that half of the sky flat and hazy: cut to a third.
+- **Beyond the edges** (new edge.js, 3 instanced draw calls, soft alpha, no depth write, hidden by the village by
+  depth): ground mist in two rings outside the cut (84 puffs, 44 on phones; fades within 1.5-6 m of the camera),
+  will-o'-wisps wandering in it (60 / 26; cyan, violet, amber; additive) and tall faint pillars of light 14-30 m
+  out (9 / 5; additive, slow pulse). They hide the hard end of the ground mesh.
+- **Moon shadows** (desktop only): three's shadow map on the street key light (the moon): orthographic, +-27 m
+  round (17.5, 3, -15.5), 2048 px (2.6 cm per texel), PCF. The village meshes cast with their own depth material
+  (atlas alpha test 0.2, so leaves and fences cut out); residents and creators cast and receive. The village's
+  custom shader reads the same map (`uShadowMap` = `key.shadow.map.texture`, RGBA-packed depth, `uShadowM` =
+  `key.shadow.matrix`): 3 x 3 taps, normal offset 5 cm; in shadow the moon term is gone and the sky term is x 0.8.
+  Not applied inside the study. `shadowMap.autoUpdate = false`: redrawn at load, when the residents / creators
+  arrive, and every 6th frame while the camera is outdoors (the idles); never under reduced motion.
+  The moon is 20 deg up, so shadows are long (~2.7 x height): the residents' bench lies in the bank's shadow.
+- Checked in stills at the hero, map, what, how and credits stops and from above the market. NOT measured: frame
+  rate (the user confirms on a laptop).
+
+Review, 2026-12-08: "more dark/cosmic atmosphere". Sky: zenith #02030f, horizons #0f2c4c (moon side) / #231648
+(far side), below #0a1228; the nebula band x 1.9 with a warm-magenta galaxy core where it climbs highest, colour
+clouds x 0.7, brighter stars; the wide glow round the moon cut (it washed that half of the sky pale). Scene: fog
+#2f5480 -> #111c3d, village sky / ground light x 0.6 / 0.7 and shifted to violet, moon x 1.3 (more contrast between
+moonlit ground and shadow), three's hemisphere light 1.5 -> 1.05. Mist darker and more violet, light pillars x 1.3.
+The study's interior light is unchanged. The no-WebGL fallback gradient (CSS) still has the old, lighter blues.

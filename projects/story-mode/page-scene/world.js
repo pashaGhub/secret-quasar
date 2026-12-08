@@ -98,7 +98,7 @@ STUDY.map = {
 };
 /** the room the window is in: the player shows only while the camera is inside it */
 STUDY.room = new THREE.Box3(new THREE.Vector3(17.04, 2.3, -19.96), new THREE.Vector3(24.96, 4.44, -15.1));
-export const FOG = new THREE.Color('#2f5480');
+export const FOG = new THREE.Color('#111c3d');
 const LIGHTS = 4;
 // three's lights divide by π (Lambert): ~1.15π matches the village shader's moon key
 const STREET_KEY = 3.4;
@@ -106,19 +106,39 @@ const STREET_FILL = 2.1;
 /** the fill comes from the north-east, low: the side the 'what' camera looks from */
 const STREET_FILL_DIR = new THREE.Vector3(0.75, 0.45, -0.5).normalize();
 
-/** Light slots shared by the village shader and the three.js lights. */
-export function createLightRig(scene) {
+/** the moon's shadow map: an orthographic view down the moonlight over the whole cut (35 x 31 m) */
+const SHADOW = { center: new THREE.Vector3(17.5, 3, -15.5), half: 27, dist: 60, size: 2048 };
+
+/**
+ * Light slots shared by the village shader and the three.js lights. `shadows`: the moon (the street key light)
+ * casts shadows (three's shadow map; the village shader reads the same map, see villageMaterial).
+ */
+export function createLightRig(scene, { shadows = false } = {}) {
   const slots = Array.from({ length: LIGHTS }, () => ({
     pos: new THREE.Vector3(0, -100, 0), color: new THREE.Color(0, 0, 0), range: 1, interior: 1,
   }));
-  const hemi = new THREE.HemisphereLight('#8fb3ff', '#5a4030', 1.5);
+  const hemi = new THREE.HemisphereLight('#8a9cff', '#4a3a55', 1.05);
   scene.add(hemi);
   // the street's moonlight for three-lit objects (the residents): a cool key from the moon and a softer fill
   // from the street side (the moonlit house fronts), so faces turned away from the moon still read. Both stay
   // at 0 while the camera is in the study (setStreet), where they would light the Wise Old Man through the
   // walls; created here so the light count (part of every program's key) never changes after the first compile
   const key = new THREE.DirectionalLight('#b9d0ff', 0);
-  key.position.copy(MOON_DIR).multiplyScalar(10);
+  key.position.copy(SHADOW.center).addScaledVector(MOON_DIR, SHADOW.dist);
+  key.target.position.copy(SHADOW.center);
+  scene.add(key.target);
+  if (shadows) {
+    key.castShadow = true;
+    key.shadow.mapSize.set(SHADOW.size, SHADOW.size);
+    const c = key.shadow.camera;
+    c.left = c.bottom = -SHADOW.half;
+    c.right = c.top = SHADOW.half;
+    c.near = 10;
+    c.far = SHADOW.dist + 45;
+    c.updateProjectionMatrix();
+    key.shadow.bias = -0.0008;
+    key.shadow.normalBias = 0.03;
+  }
   const fill = new THREE.DirectionalLight('#a8bfff', 0);
   fill.position.copy(STREET_FILL_DIR).multiplyScalar(10);
   scene.add(key, fill);
@@ -130,6 +150,9 @@ export function createLightRig(scene) {
   return {
     slots,
     hemi,
+    /** the moon (its shadow map and matrix feed the village shader) */
+    key,
+    shadows,
     /** street light level, 0 (camera in the study) … 1 (outside) */
     setStreet(k) {
       key.intensity = STREET_KEY * k;
@@ -154,9 +177,9 @@ function villageMaterial(map, rig) {
   const u = {
     map: { value: map },
     uMoonDir: { value: MOON_DIR },
-    uMoon: { value: new THREE.Color('#b9d0ff').multiplyScalar(1.15) },
-    uSky: { value: new THREE.Color('#7f9fd8').multiplyScalar(0.95) },
-    uGround: { value: new THREE.Color('#3a4766').multiplyScalar(0.9) },
+    uMoon: { value: new THREE.Color('#b9d0ff').multiplyScalar(1.3) },
+    uSky: { value: new THREE.Color('#6b7fd6').multiplyScalar(0.6) },
+    uGround: { value: new THREE.Color('#2c2f5c').multiplyScalar(0.7) },
     uIn: { value: new THREE.Color('#5d6f96').multiplyScalar(0.26) },   // dim cool ambient inside
     uInWarm: { value: new THREE.Color('#ff9a52').multiplyScalar(0.16) },
     uBoxMin: { value: STUDY.min },
@@ -171,6 +194,11 @@ function villageMaterial(map, rig) {
     uDoorC: { value: new THREE.Color('#a9c4ff').multiplyScalar(1.5) },
     uFog: { value: FOG },
     uFogD: { value: 0.034 },
+    // the moon's shadow map (three's, RGBA-packed depth) and its world -> map matrix; uShadowOn 0 until it exists
+    uShadowMap: { value: null },
+    uShadowM: { value: rig.key.shadow.matrix },
+    uShadowOn: { value: 0 },
+    uShadowTexel: { value: 1 / SHADOW.size },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: u,
@@ -198,9 +226,25 @@ function villageMaterial(map, rig) {
       uniform vec3 uLP[NL]; uniform vec3 uLC[NL]; uniform float uLR[NL]; uniform float uLI[NL];
       uniform vec3 uDoorP, uDoorD, uDoorC, uFog;
       uniform float uFogD;
+      uniform sampler2D uShadowMap;
+      uniform mat4 uShadowM;
+      uniform float uShadowOn, uShadowTexel;
       varying vec2 vUv;
       varying vec4 vCol;
       varying vec3 vWorld;
+      #include <packing>
+      // 1 = in moonlight, 0 = in shadow: 3 x 3 taps of the moon's depth map (soft edges)
+      float moonlit(vec3 wp) {
+        vec4 sc = uShadowM * vec4(wp, 1.0);
+        sc.xyz /= sc.w;
+        if (sc.x < 0.0 || sc.x > 1.0 || sc.y < 0.0 || sc.y > 1.0 || sc.z > 1.0) return 1.0;
+        float lit = 0.0;
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+          float d = unpackRGBAToDepth(texture2D(uShadowMap, sc.xy + vec2(float(x), float(y)) * uShadowTexel * 1.25));
+          lit += step(sc.z - 0.0012, d);
+        }
+        return lit / 9.0;
+      }
       void main() {
         vec4 base = texture2D(map, vUv) * vCol;
         if (base.a < 0.2) discard;
@@ -217,7 +261,10 @@ function villageMaterial(map, rig) {
         inside = max(inside, ca.x * ca.y * ca.z * b.x * b.y * b.z);
 
         vec3 hemi = mix(uGround, uSky, N.y * 0.5 + 0.5);
-        vec3 light = mix(hemi + uMoon * max(dot(N, uMoonDir), 0.0), uIn + uInWarm, inside);
+        // the moon's shadow: no direct moonlight there, and a little less of the sky's light (it is the open,
+        // moonlit sky that is hidden too)
+        float lit = uShadowOn > 0.5 && inside < 0.5 ? moonlit(vWorld + N * 0.05) : 1.0;
+        vec3 light = mix(hemi * mix(0.8, 1.0, lit) + uMoon * max(dot(N, uMoonDir), 0.0) * lit, uIn + uInWarm, inside);
         // door moonlight (inside only): a soft cone from outside the door
         vec3 dp = vWorld - uDoorP;
         float dl = length(dp);
@@ -489,10 +536,15 @@ export async function loadWorld(scene, rig, { signal } = {}) {
     map.needsUpdate = true;
   }
   const vmat = villageMaterial(map, rig);
+  // shadow casting: the village's own depth material (its atlas cuts the leaves and fences out)
+  const vdepth = rig.shadows
+    ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.2, side: THREE.DoubleSide })
+    : null;
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.material.dispose();
     o.material = vmat;
+    if (vdepth) { o.castShadow = true; o.customDepthMaterial = vdepth; }
     o.matrixAutoUpdate = false;
     o.updateMatrix();
   });

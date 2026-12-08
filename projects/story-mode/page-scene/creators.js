@@ -70,6 +70,7 @@ export async function loadCreators(avatar, raycastDown, { signal } = {}) {
     node.removeFromParent();
     node.position.set(def.x, raycastDown(def.x, def.z) ?? 2.19, def.z);
     node.rotation.set(0, def.ry, 0);
+    node.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     group.add(node);
     for (const k of ['torso_base', 'neck', 'shoulder_L', 'shoulder_R', 'elbow_L', 'elbow_R']) {
       const o = node.getObjectByName(`${name}__${k}`);

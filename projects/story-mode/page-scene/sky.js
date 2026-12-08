@@ -1,5 +1,5 @@
-// The bright full-moon night over Draynor: a sky dome (deep blue zenith → luminous teal-blue
-// horizon, moon glow, a faint milky band), a dense star field and a big moon with a soft halo.
+// The bright full-moon night over Draynor: a sky dome (deep indigo zenith → a luminous horizon, teal under the
+// moon and violet-rose opposite it, moon glow, a nebula-coloured milky band, faint colour clouds), a dense star field and a big moon with a soft halo.
 // Everything follows the camera (infinitely far), sits on the far plane (so any geometry hides it),
 // ignores fog and writes no depth. 3 draw calls.
 import * as THREE from 'three';
@@ -30,9 +30,10 @@ export function createSky(scene, { stars = 4200, calm = false } = {}) {
     uniforms: {
       uMoon: { value: MOON_DIR },
       uBand: { value: BAND_NORMAL },
-      uZenith: { value: new THREE.Color('#050e28') },
-      uHorizon: { value: new THREE.Color('#24456f') },
-      uBelow: { value: new THREE.Color('#152642') },
+      uZenith: { value: new THREE.Color('#02030f') },
+      uHorizon: { value: new THREE.Color('#0f2c4c') },
+      uHorizonFar: { value: new THREE.Color('#231648') },
+      uBelow: { value: new THREE.Color('#0a1228') },
       uGlow: { value: new THREE.Color('#9fc2ee') },
     },
     vertexShader: /* glsl */ `
@@ -43,24 +44,41 @@ export function createSky(scene, { stars = 4200, calm = false } = {}) {
         gl_Position = p.xyww;   // on the far plane
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uMoon, uBand, uZenith, uHorizon, uBelow, uGlow;
+      uniform vec3 uMoon, uBand, uZenith, uHorizon, uHorizonFar, uBelow, uGlow;
       varying vec3 vDir;
       ${NOISE}
       void main() {
         vec3 d = normalize(vDir);
         float up = max(d.y, 0.0);
-        vec3 col = mix(uHorizon, uZenith, pow(up, 0.38));     // deep blue soon above the horizon: stars read
-        col = mix(col, uBelow, 1.0 - smoothstep(-0.25, 0.0, d.y));
         float m = max(dot(d, uMoon), 0.0);
-        col += uGlow * (0.30 * pow(m, 90.0) + 0.07 * pow(m, 10.0));            // moonlit sky around the moon
+        // which side of the sky: 1 toward the moon (south-west), 0 opposite it
+        float side = 0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(uMoon.xz));
+        // horizon: luminous teal under the moon, turning violet-rose on the far side; the zenith a deep indigo
+        vec3 hor = mix(uHorizonFar, uHorizon, smoothstep(0.15, 0.85, side));
+        vec3 col = mix(hor, uZenith, pow(up, 0.42));           // deep soon above the horizon: stars read
+        // a thin warm-rose afterglow hugging the far horizon, a cyan one under the moon
+        float low = exp(-up * 9.0);
+        col += mix(vec3(0.16, 0.04, 0.16), vec3(0.01, 0.07, 0.10), smoothstep(0.2, 0.8, side)) * low * 0.5;
+        col = mix(col, uBelow, 1.0 - smoothstep(-0.25, 0.0, d.y));
+        col += uGlow * (0.26 * pow(m, 90.0) + 0.03 * pow(m, 14.0));            // moonlit sky close round the moon
+        col += vec3(0.012, 0.035, 0.05) * pow(m, 4.0);                         // a faint cyan wash on the moon's side
         // milky band: a noisy ribbon along a tilted great circle (dark lanes from the noise), dimmed at the
-        // horizon and near the moon
+        // horizon and near the moon; coloured like a nebula: magenta and teal clouds drifting through blue
         float b = dot(d, uBand);
         float n = vnoise(d * 7.0) * 0.6 + vnoise(d * 19.0) * 0.4;
         float lane = smoothstep(0.35, 0.75, vnoise(d * 11.0 + 3.0));
         float band = exp(-b * b * 22.0) * (0.35 + 0.9 * n) * (1.0 - 0.45 * lane * exp(-b * b * 90.0))
                    * smoothstep(0.0, 0.18, d.y) * (1.0 - 0.8 * pow(m, 3.0));
-        col += vec3(0.22, 0.27, 0.40) * band * 1.1;
+        float hue = vnoise(d * 3.1 + 11.0);
+        vec3 neb = mix(vec3(0.42, 0.16, 0.44), vec3(0.10, 0.36, 0.42), smoothstep(0.3, 0.7, hue));
+        col += mix(vec3(0.22, 0.27, 0.40), neb, 0.7) * band * 1.9;
+        // the band's bright heart: a galaxy core, warm white into magenta, where the band climbs highest
+        float core = exp(-b * b * 60.0) * pow(max(d.y, 0.0), 1.5) * (0.5 + 0.8 * n);
+        col += mix(vec3(0.55, 0.30, 0.50), vec3(0.75, 0.62, 0.55), n) * core * 0.55 * (1.0 - 0.8 * pow(m, 3.0));
+        // wide, faint colour clouds off the band (violet and teal), so no part of the sky is one flat blue
+        float cloud = smoothstep(0.42, 0.85, vnoise(d * 2.3 + 5.0) * 0.65 + vnoise(d * 5.7 + 1.0) * 0.35);
+        col += mix(vec3(0.22, 0.06, 0.30), vec3(0.03, 0.17, 0.24), vnoise(d * 1.7 + 20.0)) * cloud
+             * smoothstep(0.02, 0.3, d.y) * (1.0 - 0.7 * pow(m, 2.0)) * 0.7;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -119,7 +137,7 @@ export function createSky(scene, { stars = 4200, calm = false } = {}) {
         float tw = 1.0 - uTwinkle * (0.35 * (0.5 + 0.5 * sin(uTime * aSeed.z + aSeed.y)) * (1.0 - mag));
         float ext = 0.35 + 0.65 * smoothstep(-0.02, 0.12, d.y);      // a little extinction near the horizon
         float moon = 1.0 - 0.8 * smoothstep(0.9, 0.985, dot(d, uMoon)); // washed out right next to the moon
-        vA = (0.55 + 0.45 * mag) * tw * ext * moon;
+        vA = (0.7 + 0.5 * mag) * tw * ext * moon;
         vC = mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.93, 0.82), fract(aSeed.y * 3.7));
         vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         gl_Position = p.xyww;
@@ -175,7 +193,7 @@ export function createSky(scene, { stars = 4200, calm = false } = {}) {
         // own shifts hue where it meets the sky)
         float edge = 1.0 - smoothstep(0.97, 1.0, rd);          // crisp limb
         float o = max(r - uDisc, 0.0);
-        float halo = (0.30 * exp(-o * 26.0) + 0.07 * exp(-o * 6.0)) * (1.0 - smoothstep(0.6, 1.0, r));
+        float halo = (0.30 * exp(-o * 26.0) + 0.04 * exp(-o * 7.0)) * (1.0 - smoothstep(0.6, 1.0, r));
         vec3 col = min(disc, vec3(1.0)) * edge + vec3(0.78, 0.86, 1.0) * halo * (1.0 - edge);
         gl_FragColor = vec4(col, 1.0);
       }`,

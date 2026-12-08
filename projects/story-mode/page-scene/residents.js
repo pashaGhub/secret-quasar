@@ -100,6 +100,8 @@ export async function loadResidents(raycastDown, { signal } = {}) {
       if (!o.isMesh) return;
       // single-sided, as exported (back-to-back skirt / cape faces would flicker double-sided)
       o.material.side = THREE.FrontSide;
+      o.castShadow = true;
+      o.receiveShadow = true;
     });
     group.add(node);
     const mixer = new THREE.AnimationMixer(node);
