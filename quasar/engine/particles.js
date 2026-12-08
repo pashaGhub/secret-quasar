@@ -27,6 +27,14 @@ float occlusion(vec3 wp) {
   float rad = 2.6 * max(uHorizon, 0.0);
   return smoothstep(rad * 0.75, rad * 1.25, b);
 }
+// Hide anything seen against the shadow, in front of the hole too (keeps the black hole black).
+float shadowMask(vec3 wp) {
+  vec3 C = cameraPosition;
+  vec3 dir = normalize(wp - C);
+  float b = length(cross(C, dir));
+  float rad = 2.6 * max(uHorizon, 0.0);
+  return smoothstep(rad * 1.0, rad * 1.3, b);
+}
 `;
 
 const SPRITE_FRAG = /* glsl */ `
@@ -276,7 +284,7 @@ function createJets(NL, NP) {
       vec3 wp = uSys * jetLocal(uJetTime - aEnd * 0.05, f);
       gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
       vColor = jetColor() * 0.8 * uJetIntensity;
-      vAlpha = (1.0 - aEnd) * f * occlusion(wp);
+      vAlpha = (1.0 - aEnd) * f * occlusion(wp) * shadowMask(wp);
     }`, LINE_FRAG, uniforms));
   const pts = new THREE.Points(pointsGeometry(NP, fill), material(/* glsl */ `
     ${COMMON}
@@ -289,7 +297,7 @@ function createJets(NL, NP) {
       gl_Position = projectionMatrix * mv;
       gl_PointSize = aB.y * uPR * 50.0 / -mv.z;
       vColor = jetColor() * 0.8 * uJetIntensity;
-      vAlpha = f * occlusion(wp);
+      vAlpha = f * occlusion(wp) * shadowMask(wp);
     }`, SPRITE_FRAG, uniforms));
   return { objects: [lines, pts], uniforms };
 }

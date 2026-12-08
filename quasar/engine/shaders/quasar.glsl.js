@@ -292,7 +292,7 @@ void jetStep(vec3 p, vec3 vn, float len, inout vec3 col, inout float trans) {
   float cyc = uJetTime * 0.12 + (s > 0.0 ? 0.0 : 0.47);
   float yo = fract(cyc) * (L + 14.0) - 4.0;
   float orange = exp(-pow((ay - yo) / 2.0, 2.0)) * step(0.45, hash13(vec3(floor(cyc), s, 1.0)));
-  float lenF = (1.0 - smoothstep(L - 2.5, L, ay)) * smoothstep(1.3, 2.2, ay);
+  float lenF = (1.0 - smoothstep(L - 2.5, L, ay)) * smoothstep(1.8, 3.4, ay);   // the funnel carries the base
   float ign = smoothstep(2.4, 4.2, ay);              // tube + glow ignite outside the shadow
   float tip = exp(-pow((ay - L) / 1.2, 2.0)) * (1.0 - uJet) * step(0.02, uJet);
   float flick = 0.93 + 0.07 * sin(uTime * 47.0 + ay * 0.7);
@@ -318,6 +318,32 @@ void jetStep(vec3 p, vec3 vn, float len, inout vec3 col, inout float trans) {
   float ac = (1.0 - exp(-30.0 * cc)) * lenF;
   col += trans * cCore * 3.2 * ac * I * (0.35 + 0.65 * ign);
   trans *= 1.0 - ac * min(I, 1.0);
+}
+
+// The jet's base: instead of starting as a line inside the shadow, each beam is fed by a
+// swirling funnel that wraps the black hole — wide at the disk plane, spiralling inward and
+// converging into the beam. Sampled once per march segment (segments are short near the hole).
+// mask (0 over the shadow, 1 outside it) keeps the black hole itself black.
+void funnelStep(vec3 p, vec3 vn, float len, float mask, inout vec3 col, float trans) {
+  if (mask < 0.001) return;
+  vec3 q = p + vn * (0.5 * len);
+  float ay = abs(q.y);
+  float rho = length(q.xz);
+  if (ay > 7.0 || rho > 3.4) return;
+  float L = uJet * JET_LEN;
+  float Rf = 0.5 + 2.0 * exp(-ay / 1.7);              // funnel wall radius: 2.5 at the plane → beam
+  float w = 0.13 + 0.02 * ay;
+  float shell = exp(-pow((rho - Rf) / w, 2.0));
+  if (shell < 0.003) return;
+  float s = sign(q.y);
+  float phi = atan(q.z, q.x);
+  float tw = 3.0 * phi + s * (2.6 * ay) - uJetTime * 7.0;                    // strands wind up the funnel
+  float strand = pow(0.5 + 0.5 * cos(tw), 10.0);                             // thin: the shadow stays black between them
+  float fade = smoothstep(0.25, 1.0, ay) * (1.0 - smoothstep(4.2, 7.0, ay)) * (1.0 - smoothstep(L - 2.5, L, ay));
+  vec3 c = mix(vec3(0.10, 0.95, 1.0), vec3(0.05, 0.40, 1.0), smoothstep(0.5, 4.5, ay));
+  c = mix(c, vec3(0.85, 0.98, 1.0), 0.5 * smoothstep(3.0, 6.0, ay));           // whitens as it joins the core
+  if (uModeW.y > 0.001) c = mix(c, vec3(1.0, 0.2, 0.75), uModeW.y * 0.7);
+  col += trans * c * (0.02 + 1.6 * strand) * shell * fade * len * 0.6 * uJetIntensity * mask;
 }
 
 // ── arcade blasts: analytic volumes along the straight camera ray ─────────
@@ -453,6 +479,9 @@ void main() {
   bool captured = false;
   bool media = uDisk > 0.001 || uJet > 0.001 || rh > 0.001;
   float minR = 1e9;
+  // screen-space shadow mask for the jet funnel (straight-ray impact parameter vs. shadow size)
+  float shadowR = 2.6 * rh;
+  float funnelMask = smoothstep(shadowR * 1.0, shadowR * 1.3, length(cross(ro, rd)));
   // The march stays lean: it only bends the ray, adds the (analytic) jets, and records where
   // the ray crosses the ring slab. Rings are shaded afterwards and composited front to back
   // with the jet light gathered between crossings ("bins") and the sky behind.
@@ -485,6 +514,7 @@ void main() {
       float len = dt * sp;
       if (uJet > 0.001) {
         vec3 jc = vec3(0.0);
+        funnelStep(p, vn, len, funnelMask, jc, trans);
         jetStep(p, vn, len, jc, trans);
         bins[nc] += jc;
       }

@@ -39,6 +39,9 @@ Remove an item here when it is done. Don't list individual projects in this file
   `engine/`, `hud/`, `bridge.js`, `timeline.js`. The hero is the site's identity, not a project.
 - `lib/scene/` — shared browser-only Three.js helpers every scene mounts through (pixel-ratio cap, WebGL2 check,
   reduced-motion flag, lazy start, `renderSlot`). Reuse them; don't re-implement.
+- Creators band ("The fellowship"): per project `projects/<slug>/creators.json` + `creators.ts`, validated by
+  `normalizeCreators` (`projects/story-mode/creators.ts`). Lab editing is shared: `components/creators/CreatorsEditor.tsx`
+  and `lib/creators/saveRoute.ts` (dev-only save route); a project adds only a thin wrapper and a `route.dev.ts`.
 - `projects/<slug>/` — one project's plain-JS engine (`mount.js` entry returning dispose, `engine/`, params, data, css).
 - `components/projects/<slug>/` — that project's React side: server `…Section.tsx` (layout + copy), client scene
   island, section css.
