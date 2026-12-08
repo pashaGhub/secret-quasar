@@ -258,6 +258,16 @@ export default function StoryModePage({ project }: { project: Project }) {
 
       <article className="smp-folio" aria-labelledby="smp-title">
         <div className="smp-hero" data-smp-stop="hero">
+          {/* phones held upright: a nudge to turn the phone (the scene is composed wide). Shown by CSS only there
+              and only on the stage; it recedes with the title block as the walk begins */}
+          <p className="smp-rotate" data-smp-fade="hero" role="note">
+            <svg className="smp-rotate-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="7.5" y="3" width="9" height="18" rx="2" />
+              <path d="M10.5 18.2h3" />
+            </svg>
+            Turn your phone sideways for the best experience
+          </p>
+
           {/* the title block; on the desktop stage it stays on screen while the walk begins, then recedes */}
           <div className="smp-hero-title" data-smp-fade="hero">
             <p className="smp-crumb">

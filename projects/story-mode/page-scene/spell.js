@@ -149,6 +149,12 @@ export function createSpell(scene, quad) {
   const u = mat.uniforms;
 
   return {
+    /** move / resize the quad (the tall-screen layout hangs the sentence over the residents) */
+    setQuad(center, width, height) {
+      u.uC.value.copy(center);
+      u.uSize.value.set(width, height);
+      g.boundingSphere.center.copy(center);
+    },
     /** the quad's frame (from the anchor: right / up / normal) */
     setFrame(right, up, normal) {
       u.uR.value.copy(right);

@@ -980,6 +980,8 @@
    whenever the board is in view (not written on arrival). No box, no plate: the sheets are the scene's. ── */
 /* the walk from the residents, a rest at the board (data-smp-hold 0.75), then on to the market */
 .smp-page[data-smp-stage="on"] .smp-how { height: 210vh; height: 210svh; margin: 0; }
+/* tall screens (the scene sets data-smp-portrait on <main>): a long rest, the camera reads the notes one by one */
+.smp-page[data-smp-portrait="on"] .smp-how { height: 400vh; height: 400svh; }
 .smp-page[data-smp-stage="on"] .smp-board {
   --bw: var(--smp-anchor-w, 52rem);
   position: fixed;
@@ -1177,6 +1179,97 @@
 .smp-home { margin-top: 2rem; }
 .smp-home .sm-btn { min-height: 44px; }
 .smp-arrow-back { scale: -1 1; }
+
+/* ── tall screens on the stage (data-smp-portrait="on" on <main>, set by the scene: phones held upright). The same
+   scene and the same text in it, re-framed: everything centred, one thing at a time. ── */
+/* the nudge to turn the phone: a small pill at the foot of the first screen, upright touch screens only; its
+   phone icon tips over and back */
+.smp-rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  .smp-page[data-smp-portrait="on"] .smp-rotate {
+    position: fixed;
+    left: 50%;
+    bottom: max(1.1rem, env(safe-area-inset-bottom));
+    z-index: 6;
+    transform: translateX(-50%);     /* not `translate`: the scene animates that one as the hint recedes */
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    margin: 0;
+    padding: 0.55rem 0.95rem 0.55rem 0.7rem;
+    border: 1px solid rgba(255, 194, 122, 0.45);
+    border-radius: 999px;
+    background: rgba(8, 9, 20, 0.78);
+    font: 600 0.68rem/1.25 var(--smp-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--smp-gold);
+    box-shadow: 0 0 18px -6px rgba(255, 150, 60, 0.6);
+    pointer-events: none;
+  }
+}
+.smp-rotate-icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: var(--smp-gem);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transform-origin: 50% 50%;
+  animation: smp-rotate-tip 2.8s ease-in-out infinite;
+}
+@keyframes smp-rotate-tip {
+  0%, 25% { rotate: 0deg; }
+  50%, 78% { rotate: -90deg; }
+  100% { rotate: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) { .smp-rotate-icon { animation: none; } }
+/* study: title and window centred, the back link above the title */
+.smp-page[data-smp-portrait="on"] .smp-hero-title { --smp-title-x: 0.5; padding-top: clamp(4.4rem, 11svh, 6.5rem); }
+.smp-page[data-smp-portrait="on"] .smp-hero-title > * { width: min(34rem, 90vw); }
+.smp-page[data-smp-portrait="on"] .smp-hero-title::before { left: 0; width: 100vw; }
+.smp-page[data-smp-portrait="on"] .smp-hero-title .sm-title.smp-title { font-size: clamp(2.1rem, 11.5vw, 3.4rem); }
+.smp-page[data-smp-portrait="on"] .smp-hero-window { --smp-anchor-x: 0.5; --smp-anchor-y: 0.5; }
+/* the way home: smaller */
+.smp-page[data-smp-portrait="on"] .smp-credits .smp-home { top: 0.7rem; left: 0.7rem; }
+.smp-page[data-smp-portrait="on"] .smp-credits .smp-home .sm-btn { min-height: 44px; padding-inline: 0.8rem; font-size: 0.6rem; letter-spacing: 0.16em; }
+/* sound: the button alone (no room for the hint beside it) */
+.smp-page[data-smp-portrait="on"] .smp-sound-hint { display: none !important; }
+/* creators: the poster's title wraps, each billing column sits under its character with its links stacked */
+.smp-page[data-smp-portrait="on"] .smp-credits-sign .smp-envoi {
+  font-size: calc(var(--cw) * 0.052);
+  line-height: 1.22;
+  white-space: normal;
+  text-wrap: balance;
+  text-align: center;
+}
+.smp-page[data-smp-portrait="on"] .smp-credits-sign .smp-envoi::after { width: 80%; margin: calc(var(--cw) * 0.03) auto; }
+.smp-page[data-smp-portrait="on"] .smp-people { width: 100%; }
+.smp-page[data-smp-portrait="on"] .smp-person { gap: calc(var(--cw) * 0.008); }
+.smp-page[data-smp-portrait="on"] .smp-name { font-size: calc(var(--cw) * 0.044); letter-spacing: 0.03em; }
+.smp-page[data-smp-portrait="on"] .smp-role { font-size: calc(var(--cw) * 0.038); }
+.smp-page[data-smp-portrait="on"] .smp-person-links { flex-direction: column; align-items: center; gap: 0; }
+.smp-page[data-smp-portrait="on"] .smp-credit-link { font-size: calc(var(--cw) * 0.034); letter-spacing: 0.08em; padding: 0.65em 0.4em; }
+
+/* ── short screens on the stage (phones held sideways): the desktop layouts, with the fixed-size pieces scaled
+   down to the height and the smallest lettering scaled up ── */
+@media (max-height: 500px) {
+  .smp-page[data-smp-stage="on"] .smp-hero-title { padding-top: 0.5rem; }
+  .smp-page[data-smp-stage="on"] .smp-hero-title .sm-title.smp-title { font-size: clamp(1.5rem, 9.5svh, 2.4rem); }
+  .smp-page[data-smp-stage="on"] .smp-hero-title .sm-subtitle { font-size: 0.56rem; margin-top: 0.3rem; }
+  .smp-page[data-smp-stage="on"] .smp-hero-title .sm-divider.smp-rule { display: none; }
+  .smp-page[data-smp-stage="on"] .smp-hero-window { --smp-anchor-y: 0.6; }
+  .smp-page[data-smp-stage="on"] .smp-hero .smp-caption { margin-bottom: 14px; font-size: 0.6rem; }
+  .smp-page[data-smp-stage="on"] .smp-credits .smp-home { top: 0.5rem; left: 0.6rem; }
+  .smp-page[data-smp-stage="on"] .smp-credits .smp-home .sm-btn { min-height: 36px; padding: 0.3rem 0.7rem; font-size: 0.55rem; letter-spacing: 0.14em; }
+  .smp-page[data-smp-stage="on"] .smp-sound-hint { display: none !important; }
+  .smp-page[data-smp-stage="on"] .smp-name { font-size: calc(var(--cw) * 0.022); }
+  .smp-page[data-smp-stage="on"] .smp-role { font-size: calc(var(--cw) * 0.0155); }
+  .smp-page[data-smp-stage="on"] .smp-credit-link { font-size: calc(var(--cw) * 0.0145); padding: 0.5em 0.2em; }
+}
 
 /* ── reveals (Reveal.tsx): only "pending" hides, so no JS → everything visible ── */
 .smp-reveal[data-reveal="pending"] { opacity: 0; translate: 0 12px; }

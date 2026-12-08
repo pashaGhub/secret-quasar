@@ -26,6 +26,8 @@
 //   facing  cosine range (normal · direction to the camera) over which the element fades in; default
 //           [0.45, 0.7]. A page lying on a desk is seen from above at 30–50°: a lower range suits it
 //   room    the camera must be inside this box for the element to show (a cheap wall test)
+//   large   the element may fill the screen and run past its edges (a phone reading one part of it at a time):
+//           no fade for covering too much of the view
 //   passive the element holds no interactive content (plain text): when hidden it only goes transparent and
 //           click-through (opacity 0, pointer-events none), so it stays in the accessibility tree; no inert,
 //           no visibility: hidden
@@ -199,8 +201,7 @@ export function createAnchors(page, defs) {
         let alpha = gate
           * THREE.MathUtils.smoothstep(minW, 0.12, 0.4)
           * THREE.MathUtils.smoothstep(facing, f0, f1)
-          * (1 - THREE.MathUtils.smoothstep(area, 0.5, 0.75))
-          * (1 - THREE.MathUtils.smoothstep(edge, 0.8, 1.3));
+          * (it.def.large ? 1 : (1 - THREE.MathUtils.smoothstep(area, 0.5, 0.75)) * (1 - THREE.MathUtils.smoothstep(edge, 0.8, 1.3)));
         if (it.def.room) {
           const r = it.def.room, p = camera.position;
           const inside = Math.min(p.x - r.min.x, r.max.x - p.x, p.y - r.min.y, r.max.y - p.y, p.z - r.min.z, r.max.z - p.z);

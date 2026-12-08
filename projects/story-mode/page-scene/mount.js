@@ -38,8 +38,9 @@ const CANDLE_LIGHT = new THREE.Color('#ff9b4a').multiplyScalar(1.5);
 /** the map's glowing lettering lighting its sheet: the scrying window's amber, short range (subtle) */
 const MAP_LIGHT = new THREE.Color('#ff9e4d').multiplyScalar(0.25);
 const MAP_LIGHT_RANGE = 0.7;
-/** the stage layout: desktop-sized, mouse-driven viewports (phones and touch keep the in-flow page) */
-const STAGE_MQ = '(min-width: 900px) and (min-height: 520px) and (hover: hover) and (pointer: fine)';
+/** the stage layout (in-scene text) runs on every screen with room for it: desktops, and phones either way up
+ * (upright ones get the tall-screen layouts, `portrait`); only very small viewports keep the in-flow page */
+const STAGE_MQ = '(min-width: 320px) and (min-height: 320px)';
 /** the camera keeps this horizontal FOV (46° vertical at 16:10, ~41.5° at 16:9), so the hero framing — the
  * Wise Old Man left, the window centre-right — holds across desktop aspects; vertical 40–78° */
 const HERO_HFOV = 68.5;
@@ -160,7 +161,7 @@ export function mountStoryScene(root, stage, { page }) {
       {
         name: 'map-page', center: STUDY.map.text.center, width: STUDY.map.text.width, height: STUDY.map.text.height,
         normal: STUDY.map.text.normal, room: STUDY.room, passive: true,
-        facing: [0.72, 0.9],
+        facing: [0.72, 0.9], large: true,
       },
       // Aggie's spell in the sky at the 'what' stop: the section's heading, turned at layout to face the stop's
       // camera; it stays put in the world as the camera drifts and turns away. Outdoors only
@@ -173,13 +174,13 @@ export function mountStoryScene(root, stage, { page }) {
       // the notes whenever the board is seen from the street (BOARD_ROOM), not written on arrival
       {
         name: 'how-board', center: BOARD_TEXT.center, width: BOARD_TEXT.width, height: BOARD_TEXT.height,
-        normal: BOARD_TEXT.normal, room: BOARD_ROOM, passive: true, facing: [0.35, 0.6],
+        normal: BOARD_TEXT.normal, room: BOARD_ROOM, passive: true, facing: [0.35, 0.6], large: true,
       },
       // the creators' poster lettering at the foot of the last frame: title, names, roles, links (interactive)
       {
         name: 'credits-sign', center: CREDITS_QUAD.center, width: CREDITS_QUAD.width, height: CREDITS_QUAD.height,
         normal: new THREE.Vector3().subVectors(CREDITS_P, CREDITS_QUAD.center).normalize(),
-        room: MARKET, facing: [0.75, 0.93],
+        room: MARKET, facing: [0.75, 0.93], large: true,
       },
     ]);
     const heroWindow = anchors.get('hero-window');
@@ -225,7 +226,49 @@ export function mountStoryScene(root, stage, { page }) {
       el.inert = false;
     });
     disposers.push(() => { anchors.clear(); clearFades(); });
+    // every stop has a tall-screen layout too (portrait: aspect < 0.8): its own camera pose near the stop and,
+    // where the desktop one cannot fit, its own place and size for the text's quad
     const stageMq = matchMedia(STAGE_MQ);
+    const HI = STOP_NAMES.indexOf('how');
+    /** portrait stage: the camera reads the board one note at a time (how far the 'how' rest has been scrolled) */
+    let portrait = false, howTop = 0, howHold = 1;
+    const BOARD_RIGHT = new THREE.Vector3(0, 0, 1);
+    const _pp = new THREE.Vector3(), _pt = new THREE.Vector3();
+    /** camera for the board on a tall screen: `k` = -1 / 0 / 1 for the left / middle / right note (fractional between) */
+    const boardPose = (k, outP, outT) => {
+      // one note (0.23 m) and a little margin fill the frame's width
+      const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+      const d = 0.158 / Math.tan(hHalf);
+      const off = k * 0.2516;
+      outT.copy(BOARD_TEXT.center).addScaledVector(BOARD_RIGHT, off);
+      outT.y -= 0.03;
+      outP.copy(outT).addScaledVector(BOARD_TEXT.normal, d);
+    };
+    /** half the horizontal field of view (rad) */
+    const hHalf = () => Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+    /** tall screen, the map: square to the sentence's quad, near enough that it fills ~70 % of the width */
+    const mapPose = (outP, outT) => {
+      const m = STUDY.map.text;
+      outT.copy(m.center);
+      outP.copy(m.center).addScaledVector(m.normal, (m.width / 0.7 / 2) / Math.tan(hHalf()));
+    };
+    /** tall screen, the residents: straight at the three, far enough back for their overhead lines to fit */
+    const WHAT_T_PORTRAIT = new THREE.Vector3(15.4, 3.95, -10.7);
+    const whatPose = (outP, outT) => {
+      outT.copy(WHAT_T_PORTRAIT);
+      outP.set(-0.794, 0, -0.608).multiplyScalar(2.25 / Math.tan(hHalf())).add(outT).setY(3.35);
+    };
+    /** the residents' heading on a tall screen: hanging over them, square to that camera */
+    const SPELL_PORTRAIT = { center: new THREE.Vector3(15.4, 5.65, -10.75), width: 3.3, height: 1.98 };
+    const SPELL_NORMAL = uprightTo(SPELL_QUAD.center).applyAxisAngle(new THREE.Vector3(0, 1, 0), TITLE_TURN);
+    /** blend the path's camera toward a stop's tall-screen pose near that stop */
+    const blendPose = (prog, i, pose) => {
+      const w = 1 - THREE.MathUtils.smoothstep(Math.abs(prog - i), 0.04, 0.45);
+      if (w <= 0) return;
+      pose(_pp, _pt);
+      P.lerp(_pp, w);
+      T.lerp(_pt, w);
+    };
     let staged = false;
     // the residents' voices (voices.js): the scene drives them on the stage; off it the toggle's own in-flow mode
     const voices = getVoices();
@@ -270,9 +313,21 @@ export function mountStoryScene(root, stage, { page }) {
       if (nextStage !== staged) {
         staged = nextStage;
         setStage(staged);
-        if (!staged) { anchors.clear(); clearFades(); lastFade = -1; inks.forEach((k) => setInk(k, false)); }
+        if (!staged) {
+          anchors.clear(); clearFades(); lastFade = -1; inks.forEach((k) => setInk(k, false));
+          if (creditsSign?.el) creditsSign.el.style.aspectRatio = '';
+        }
         voices.setMode(staged ? 'stage' : 'flow');
         if (!staged) { voices.setShown(false); ct = -1; }
+      }
+      portrait = staged && aspect < 0.8;
+      if (portrait) page.dataset.smpPortrait = 'on';
+      else delete page.dataset.smpPortrait;
+      // on a tall screen the rest at the board is long enough to read the three notes one after another
+      const howEl = page.querySelector('[data-smp-stop="how"]');
+      if (howEl) {
+        howHold = portrait ? 2.4 : 0.75;
+        howEl.dataset.smpHold = String(howHold);
       }
       anchors.bind();
       for (const k of inks) {
@@ -283,6 +338,7 @@ export function mountStoryScene(root, stage, { page }) {
       }
       fadeEls = [...page.querySelectorAll('[data-smp-fade]')];
       scroll.measure();
+      if (howEl) howTop = Math.max(0, howEl.getBoundingClientRect().top + scrollY - vh * 0.38);
       if (!world) return;
 
       if (staged && deskPage?.el && deskKey) {
@@ -295,6 +351,11 @@ export function mountStoryScene(root, stage, { page }) {
         // the text's base width: its projected width at the map stop (~1:1 there)
         camera.position.copy(mapKey.p);
         camera.lookAt(mapKey.t);
+        if (portrait) {
+          mapPose(_pp, _pt);
+          camera.position.copy(_pp);
+          camera.lookAt(_pt);
+        }
         anchors.size('map-page', camera, vw, vh, { min: 240, max: 1400 });
         routeAt = parseFloat(mapPage.el.dataset.smpRoute ?? '') || 0;
       }
@@ -302,6 +363,18 @@ export function mountStoryScene(root, stage, { page }) {
         // the sentence is drawn ~1:1 at the 'what' camera; the sparks follow its rows' layout
         camera.position.copy(whatKey.p);
         camera.lookAt(whatKey.t);
+        // desktop: on the road beside the residents, at an angle; tall screens: over their heads, square on
+        const q = portrait ? SPELL_PORTRAIT : SPELL_QUAD;
+        whatSpell.def.center.copy(q.center);
+        whatSpell.def.width = q.width;
+        whatSpell.def.height = q.height;
+        if (portrait) {
+          whatPose(_pp, _pt);
+          camera.position.copy(_pp);
+          camera.lookAt(_pt);
+          whatSpell.normal.set(_pp.x - q.center.x, 0, _pp.z - q.center.z).normalize();
+        } else whatSpell.normal.copy(SPELL_NORMAL);
+        spell?.setQuad(q.center, q.width, q.height);
         const W = anchors.size('what-spell', camera, vw, vh, { min: 220, max: 900 });
         if (W) {
           // the sparks follow the rows as the page laid them out (the box is not transformed in layout terms)
@@ -318,7 +391,12 @@ export function mountStoryScene(root, stage, { page }) {
         // the notes' text is drawn ~1:1 at the board stop
         camera.position.copy(howKey.p);
         camera.lookAt(howKey.t);
-        anchors.size('how-board', camera, vw, vh, { min: 320, max: 1500 });
+        if (portrait) {
+          boardPose(0, _pp, _pt);
+          camera.position.copy(_pp);
+          camera.lookAt(_pt);
+        }
+        anchors.size('how-board', camera, vw, vh, { min: 320, max: 2400 });
       }
       if (staged && creditsSign?.el && creditsKey) {
         camera.position.copy(creditsKey.p);
@@ -327,8 +405,14 @@ export function mountStoryScene(root, stage, { page }) {
         // the poster lettering sits on the foot of the frame at every aspect (the vertical FOV changes with it):
         // its quad is placed POSTER_DIST in front of the stop's camera, its lower edge a small margin over the
         // frame's lower edge, square to the camera
-        const half = Math.atan(CREDITS_QUAD.height / 2 / POSTER_DIST);
-        const down = THREE.MathUtils.degToRad(camera.fov) / 2 - half - THREE.MathUtils.degToRad(1.3);
+        // tall screens: as wide as the frame allows and taller (the title wraps, the billing stacks its links)
+        const cw = portrait ? 0.92 * 2 * POSTER_DIST * Math.tan(hHalf()) : CREDITS_QUAD.width;
+        const ch = portrait ? 1.05 : CREDITS_QUAD.height;
+        creditsSign.def.width = cw;
+        creditsSign.def.height = ch;
+        creditsSign.el.style.aspectRatio = portrait ? `${cw.toFixed(3)} / ${ch}` : '';
+        const half = Math.atan(ch / 2 / POSTER_DIST);
+        const down = THREE.MathUtils.degToRad(camera.fov) / 2 - half - THREE.MathUtils.degToRad(portrait ? 3.2 : 1.3);
         const fwd = camera.getWorldDirection(new THREE.Vector3());
         const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
         creditsSign.def.center.copy(creditsKey.p)
@@ -360,6 +444,20 @@ export function mountStoryScene(root, stage, { page }) {
       const target = scroll.progress(scrollY);
       const prog = calm ? Math.round(target) : spr.step(target, dt);
       path.sample(path.uAt(prog), P, T);
+      if (portrait) {
+        // near the board the camera leaves the desktop path for the portrait pose: note by note with the scroll
+        // (rests on each, glides between), from the left note on arrival to the right note on leaving
+        const w = 1 - THREE.MathUtils.smoothstep(Math.abs(prog - HI), 0.04, 0.45);
+        if (w > 0) {
+          const f = THREE.MathUtils.clamp((scrollY - howTop) / (howHold * vh), 0, 1);
+          const k = -1 + THREE.MathUtils.smoothstep(f, 0.2, 0.42) + THREE.MathUtils.smoothstep(f, 0.58, 0.8);
+          boardPose(k, _pp, _pt);
+          P.lerp(_pp, w);
+          T.lerp(_pt, w);
+        }
+        blendPose(prog, MI, mapPose);
+        blendPose(prog, WI, whatPose);
+      }
       const ov = root.__smpScene?.override;
       if (ov) {
         overridden = true;

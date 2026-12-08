@@ -705,3 +705,55 @@ Review, 2026-12-08 (residents): Aggie's voice clip has no laugh, Ned's ends in a
 `sit_laugh` = the upper body of the game's laugh emote over his bench sit (video-studio recipe; `ned_sk` re-exported
 with `emote_laugh:laugh`), started 1.3 s before his line ends (`at: -1.3`: negative = before the end). His nod with
 the line is gone (one gesture per line). residents.glb 191 -> 231 KB (brotli 32 KB).
+
+## Prototype: in-scene text on phones (2026-12-08, 'how' stop only)
+
+Question: can phones get the desktop look (text inside the scene)? Tried on the hardest stop, the notice board.
+Switch: `?mstage` in the URL turns the stage on for any device (mount.js `forceStage`); without it phones keep the
+in-flow page, so nothing changes for visitors. Only the 'how' stop has a portrait layout; the other stops show
+their desktop layouts squeezed into a tall frame.
+
+- Portrait (aspect < 0.8): the rest at the board is 2.4 screen heights (section 400 svh, `data-smp-hold` set by the
+  scene). Near the stop the camera leaves the desktop path for `boardPose(k)`: square to the board, at the distance
+  where one note plus a margin (0.316 m) fills the frame's width (~0.42 m at 375 x 812), k = -1 / 0 / 1 = left /
+  middle / right note. k follows the scroll through the rest: a rest on each note, a glide between (smoothsteps at
+  0.2-0.42 and 0.58-0.8).
+- The DOM text is the same element; its base width is the field's projected width at the portrait pose (~930 px on
+  a 375 px screen), so the body text is ~23 px. Anchor option `large` (anchors.js): no fade for covering most of
+  the screen or running past its edges.
+- Seen at 375 x 812 (emulated): each note fills the width, sharp and readable; the title strip is whole over the
+  middle note and cut at the left / right notes. Not tested: a real phone (scroll feel, address bar, frame rate).
+
+### Phone layouts for every stop (2026-12-08, still behind `?mstage`)
+
+`data-smp-portrait="on"` on `<main>` when the stage is on and the aspect is < 0.8. Near each stop the camera blends
+from the desktop path to that stop's tall-screen pose (`blendPose`, weight 1 within 0.04 of the stop, 0 beyond 0.45):
+
+| Stop | Tall-screen layout |
+|---|---|
+| hero | CSS only: title and window centred (`--smp-title-x`, `--smp-anchor-x` 0.5), title 11.5 vw, the back link above it |
+| desk | unchanged (the parchment fits; text ~19 px) |
+| map | `mapPose`: square to the sentence's quad, near enough that it fills 70 % of the width; `large` on the anchor |
+| what | `whatPose`: straight at the three from ~6 m (their overhead lines fit); the heading's quad moves over their heads (`SPELL_PORTRAIT` 3.3 x 1.98 m at y 5.65, square to that camera; spell.js `setQuad` moves the sparks with it) |
+| how | `boardPose`: note by note (see the prototype above) |
+| credits | the poster quad is 92 % of the frame's width and 1.05 m tall, 3.2 deg over the frame's foot; the title wraps to three rows, each billing column under its character with its links stacked |
+
+Also on tall screens: the sound control is the button alone (no hint text); the back link is smaller.
+Seen at 375 x 812 (emulated) at every stop. NOT tested: a real phone (scroll feel, the address bar, frame rate,
+tapping the links and the video), other phone sizes, landscape phones (they get the desktop layouts).
+
+### Phones: stage on by default, turn-sideways hint (2026-12-08)
+
+User tested the phone layouts on a phone, then asked for "a disclaimer for phones, like: turn it sideways for
+better experience". The `?mstage` switch is gone: `STAGE_MQ` is now `(min-width: 320px) and (min-height: 320px)`,
+so the stage runs on phones either way up (reduced motion and no-WebGL2 still get the in-flow page).
+
+- Hint: `.smp-rotate`, a pill at the foot of the first screen ("Turn your phone sideways for the best experience",
+  a phone icon that tips over and back). CSS shows it only for `(orientation: portrait) and (pointer: coarse)` on
+  the stage; `data-smp-fade="hero"` makes it recede with the title as the walk begins. Centred with `transform`
+  (the fade animates `translate`).
+- Sideways phones (`max-height: 500px`) get the desktop layouts with the fixed-size pieces scaled: smaller hero
+  title, back link and video caption, no sound hint text, larger poster names and links. Board note text is ~10 px
+  there (it scales with the board's size on screen).
+- Seen emulated at 375 x 812 and 812 x 375 (hero, board, creators). The user's own phone test covered the upright
+  layouts before the switch was removed; sideways on a real phone is NOT tested.
