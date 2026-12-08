@@ -568,3 +568,103 @@ scene's blank notes pass behind the text column).
 | the pan left | 15.2, 3.85, -14.65 | 16.98, 3.9, -14.8 |
 | how (stop, hold 0.75) | 15.93, 3.95, -15.44 | 16.98, 3.945, -15.51 |
 
+## 'Credits' stop: the creators on the market (as built, 2026-12-08)
+
+User: "phyce and dragons poor on the market center; camera angle: south, from bottom, so moon is visible; after the
+board, turn left, not right"; links: Natural Speech (GitHub), phyce (phyce.dev), Dragons Poor (LinkedIn).
+
+Market (ray-cast map, 0.5 m grid; paving y 2.19): four stalls round an open middle: south x 9.5-10.5, z -10.5..-11.5
+(toy horses, crates); north x 9.5-10.5, z -17.5..-18.5; west x 5.5-6.5, z -13.5..-14.5; east x 13.5-14.5,
+z -15.5..-16.5; a fence along z -9.
+
+Characters (`page-scene/creators.js`), the creators' own game characters, rigid models posed in code (breathing,
+slow looks, weight shifts; no clips):
+
+| Who | Source | GLB | ry |
+|---|---|---|---|
+| Phyce (red hood, axe on his shoulder) | new `public/projects/story-mode/creators.glb` (46 KB, brotli 23 KB, 2,052 triangles, 7 draw calls): library `phyce`, pose = first key of its `idle`, by video-studio `scripts/osrs/web-rigid.mjs` | 12.2, -13.45 | π + 0.3 |
+| Dragons Poor (blue coat) | the `avatar` already in `scene.glb` (world.js hands it over) | 11.3, -13.6 | π - 0.2 |
+
+Both are RuneLite exports of player characters (Jagex game assets, like the rest of the scene). Phyce stands on the
+left of the frame, as the credits name him first.
+
+Text: DOM anchor `credits-sign` (interactive: links), an upright quad 1.9 x 1.22 m at (9.6, 2.92, -14.1), its foot on
+the paving, turned to the stop's camera; shown on the market only (room x 2-14.6, z -20.5..-8). Content: the
+closing line (the old 'envoi', now part of this stop: the separate 'envoi' stop is gone), a small "Creators" heading,
+two columns: Phyce, "wrote the Natural Speech plugin", phyce.dev, Natural Speech on GitHub; Dragons Poor,
+"designed Story Mode", LinkedIn. Same lettering of light as the residents' heading. "Back to Secret Quasar" sits at
+the section's foot, bottom left on the stage. The old colophon paragraph and the two big buttons are gone from the
+page; `creators.json` (home section) is untouched.
+
+Camera (path.js), a left turn the long way round (east -> north -> west -> south-south-west):
+
+| Key | p | t | note |
+|---|---|---|---|
+| step back | 15.5, 3.85, -14.9 | 15.3, 3.8, -18.2 | looking north along the study's west wall |
+| past the pair | 13.8, 3.45, -14.7 | 11.0, 3.3, -14.1 | between the east stall and the pair, 2 m from them, seeing them from the side |
+| round to their front | 12.7, 2.95, -16.1 | 11.2, 3.2, -14.0 | sinking |
+| **credits** (last stop) | 12.0, 2.75, -17.0 | 10.98, 3.17, -14.21 | eye 0.56 m over the paving, looking az ~200 and 8 up: the pair left of centre, the south stall behind Dragons Poor, the text right, the moon (az 215, 20 up) above the text |
+
+Section height on the stage 185 svh. Rune dividers between the in-flow sections are hidden on the stage.
+Not checked by eye: motion (idles, the walk), frame rate, link hover/click on the projected text.
+
+
+### Review, 2026-12-08 (creators)
+
+User: "move characters more to the right, so moon would be between them. Turn them a little toward center"; "keep
+text smaller - the characters are the main focus here"; roles "plugin author / Story Mode designer". This replaces
+the placement and text sizes in the tables above:
+
+- Pair: either side of the line from the stop's camera to the moon (az 215), 1 m apart, 3.6 m from the camera:
+  Phyce (10.34, -13.76), ry 3.0; Dragons Poor (9.52, -14.34), ry 2.08 (each faces the camera, turned ~17 deg toward
+  the other). The moon hangs between their heads; the south stall is behind and left of Phyce.
+- Text: now LEFT of the pair and small: quad 1.25 x 0.86 m at (11.9, 2.76, -13.4), ~410 px wide at 1600 x 900
+  (closing line 25 px, names 23 px, roles 15 px, links 12 px). Roles "Plugin author" / "Story Mode designer"; the
+  GitHub link's label is "Natural Speech".
+- "Back to Secret Quasar": bottom left, lowered under the text (translate 5.5 rem).
+- The walk's look targets follow the pair's new place (keys 2 and 3: t (10.2, 3.3, -14.0), (10.4, 3.2, -14.0)).
+
+Second review, 2026-12-08: "turn them more, they should look into the camera" -> ry = the bearing to the stop's
+camera (Phyce 2.668, Dragons Poor 2.391). "Keep descriptions accordingly to the characters" -> each creator's name,
+role and links hang over their own head (anchors `credit-phyce`, `credit-dragons-poor`: upright quads 0.9 x 0.5 m,
+centres 2.15 / 2.05 m over the paving, text on the lower edge; the `<li>` itself is the anchored element). The left
+quad keeps only the closing line; the "Creators" heading is visually hidden on the stage. NOT yet seen in the
+browser (the preview pane was hidden, the scene would not start): positions and sizes may need a pass.
+
+Third review, 2026-12-08 (this is the creators scene AS BUILT; it replaces the placements above): user: "make them
+turned more to the center", "I don't like how descriptions are displayed. Redesign", "'We made Story Mode' looks
+poor, scene looks empty, keep characters more in the center. Don't be bound to previous section". Of four styles
+offered (film poster, signposts, game interface, flanking credits) the user chose **signposts**.
+
+- Camera (last stop): p (11.71, 2.75, -16.59), t (10.01, 3.22, -14.16): looking exactly at the moon's azimuth (215),
+  9 deg up, 3.1 m from the pair. The pair is in the middle of the frame, the moon between their heads, the south and
+  west stalls flanking left and right.
+- Pair: Phyce (10.38, -13.73) ry 3.0, Dragons Poor (9.48, -14.37) ry 2.05: bodies turned ~17 deg toward each other
+  from the bearing to the camera; the neck turns the head back 0.3 rad, so both look into the camera.
+- Signposts (creators.js `SIGNS`, built in code): a square post with a pointed cap and a plank board 0.64 x 0.48 m,
+  centre 1.18 m over the paving, 0.84 m to the outer side of each creator and 0.3 m nearer the camera, turned to the
+  camera, leaning 1.5 deg. Board face = canvas texture (three planks, nails), unlit x moonlight tint; post and board
+  body are three-lit. Text = DOM on the board face (anchors `credit-phyce`, `credit-dragons-poor`; the `<li>` is the
+  anchored element and must NOT sit inside another anchored element: a transformed ancestor becomes the containing
+  block of position: fixed). Cream paint: name 0.108 x board width (~29 px at 1600 x 900), role 0.066, links 0.052.
+- Closing line: Cinzel gold, two rows, in the sky above the moon (anchor `credits-sign`, a quad 4.6 x 0.8 m, 6 m out,
+  25 deg up, square to the camera; passive).
+- "Creators" heading: visually hidden on the stage (read out; visible in flow).
+
+Fourth review, 2026-12-08: the signposts were rejected ("I don't like sign option"); the user chose the **film
+poster**. The signposts are removed; camera and pair stay as in the third review except the aim (t 9.99, 3.01,
+-14.14: 5 deg up instead of 9, so the pair sits higher and the foot of the frame is free).
+
+- Poster lettering = ONE DOM quad (anchor `credits-sign`, interactive): 2.9 x 0.4 m, 2.4 m in front of the stop's
+  camera, 11 deg under the horizon, square to it (facing 0.75-0.93). Title: the closing line in one row of Cinzel
+  gold across the creators' boots (0.0212 x quad width, ~30 px at 1600 x 900), a thin rule, then the billing row: two
+  columns centred under the two characters (35 % / 65 % of the quad): NAME (caps, ~25 px), role (italic, ~16 px),
+  links in one row (~13 px). A soft dark fade behind it (`::before`), like a poster's foot.
+- "Back to Secret Quasar": top left of the last screen. The sound toggle hides before this stop (`CI - 0.45`).
+- "Creators" heading: visually hidden on the stage.
+
+Fifth review, 2026-12-08: "keep 'Back to secret quasar' all the time on the screen" -> on the stage `.smp-home` is
+position: fixed in the top left corner for the whole walk; the hero's own back link (same destination) is hidden
+there. "On wider screens links are hidden below the screen" -> the poster quad is re-placed at every layout
+(mount.js): POSTER_DIST in front of the stop's camera, its lower edge 1.3 deg over the frame's lower edge for the
+current vertical FOV (checked at 1900 x 800: links at y 745-772 of 800; and at 1600 x 900).

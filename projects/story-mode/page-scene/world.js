@@ -523,6 +523,8 @@ export async function loadWorld(scene, rig, { signal } = {}) {
   const glow = glowTexture();
   const book = props.scene.getObjectByName('book');
   const wise = props.scene.getObjectByName('wise_old_man');
+  // Dragons Poor (the `avatar`): kept for the creators at the last stop (creators.js places and adds him)
+  const avatar = props.scene.getObjectByName('avatar') ?? null;
   // look names up before anything is moved out of the glTF tree
   const n = (name) => props.scene.getObjectByName(name) ?? book?.getObjectByName(name) ?? wise?.getObjectByName(name);
 
@@ -685,6 +687,7 @@ export async function loadWorld(scene, rig, { signal } = {}) {
     /** pages centre in world space (the beam and motes start here) */
     pagesPoint: new THREE.Vector3(STUDY.lectern.x - face.x * 0.02, STUDY.lectern.y + 0.82, STUDY.lectern.z - face.z * 0.02),
     wiseObject: wise ?? null,
+    avatar,
   };
 }
 

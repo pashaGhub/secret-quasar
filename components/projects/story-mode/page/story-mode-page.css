@@ -441,8 +441,8 @@
   .smp-page[data-smp-stage="on"] [data-smp-ink="on"] .smp-map-line .smp-ink-w { animation: none; }
 }
 
-/* the rune divider that followed the old standfirst would float over the walk to the street */
-.smp-page[data-smp-stage="on"] .smp-body > .smp-rule:first-child { display: none; }
+/* the rune dividers between the in-flow sections would float over the walks */
+.smp-page[data-smp-stage="on"] .smp-body > .smp-rule { display: none; }
 
 /* ── later sections: they sit over the moving village. No panel behind the column: every line carries
    its own soft ink halo (text-shadow), and a light, wide radial vignette (≤ 0.45, feathered over far more
@@ -1057,45 +1057,123 @@
 /* centred between its two rune dividers */
 .smp-folio > .smp-envoi + .sm-divider.smp-rule { margin-top: 2.4rem; }
 
-/* colophon: one centred paragraph, like the last leaf of an old book */
-.smp-colophon-block { text-align: center; }
-.smp-colophon {
-  max-width: 34rem;
-  margin-inline: auto;
-  font-style: italic;
-  text-wrap: balance;
-}
+/* ── the creators (the last stop, 'credits'). In flow (default): the closing line, a centred heading, the two
+   creators one under the other (name, what they made, links). On the desktop stage the block stands on the
+   market's paving beside the two characters (scene: anchors 'credits-sign', an upright quad turned to the stop's
+   camera, drawn ~1:1 there; --smp-anchor-w = its projected width): the same lettering of light as the residents'
+   heading, the two creators side by side in the order they stand. No box, no plate. ── */
+.smp-credits { text-align: center; }
+.smp-credits-title { margin-top: 2.6rem; }
+.smp-people { display: grid; gap: 1.6rem; margin: 0; padding: 0; list-style: none; }
+.smp-person { display: grid; gap: 0.3rem; justify-items: center; }
 .smp-name {
-  font: 600 1.02em/1 var(--smp-display);
-  font-style: normal;
-  letter-spacing: 0.03em;
+  font: 600 1.25rem/1.1 var(--smp-display);
+  letter-spacing: 0.05em;
   color: var(--smp-gold);
 }
-a.smp-name {
+.smp-role { font-style: italic; }
+.smp-person-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.2rem; margin-top: 0.3rem; }
+.smp-credit-link {
+  display: inline-block;
+  padding: 0.35em 0;            /* a taller target */
+  font: 600 0.78rem/1.2 var(--smp-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--smp-gem);
   text-decoration: underline;
-  text-decoration-color: rgba(201, 138, 74, 0.55);
+  text-decoration-color: rgba(201, 138, 74, 0.6);
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.28em;
+  text-underline-offset: 0.32em;
   transition: color 0.25s, text-decoration-color 0.25s, text-shadow 0.3s;
 }
-a.smp-name:hover {
+.smp-credit-link:hover, .smp-credit-link:focus-visible {
   color: #fff3cc;
   text-decoration-color: var(--smp-gem);
-  text-shadow: 0 0 12px rgba(255, 150, 60, 0.5);
+  text-shadow: 0 0 12px rgba(255, 150, 60, 0.6);
 }
-.smp-role { font-style: italic; }
-
-.smp-links {
-  margin-top: 2.5rem;
+/* stage: the walk across the market, then the stop; the way home at the section's foot (the page's last screen) */
+.smp-page[data-smp-stage="on"] .smp-credits {
+  height: 185vh;
+  height: 185svh;
+  margin: 0;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1rem;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 2.2rem;
 }
-.smp-links .sm-btn { max-width: 100%; white-space: normal; text-align: left; line-height: 1.3; }
-@media (max-width: 30rem) {
-  .smp-links .sm-btn { padding-inline: 1rem; letter-spacing: 0.16em; }
+/* the film poster: the closing line as the title across the foot of the frame (over the creators' boots), a thin
+   rule, then the billing row, each creator's name, role and links under their own feet. One quad low in front of
+   the stop's camera (anchors 'credits-sign', 2.9 x 0.4 m, drawn ~1:1 at the stop); a soft dark fade behind it, as
+   on a poster's foot */
+.smp-page[data-smp-stage="on"] .smp-credits-sign {
+  --cw: var(--smp-anchor-w, 80rem);
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: var(--cw);
+  aspect-ratio: 290 / 40;
+  margin: 0;
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
 }
+.smp-page[data-smp-stage="on"] .smp-credits-sign::before {
+  content: "";
+  position: absolute;
+  inset: -45% -70% -30%;
+  z-index: -1;
+  background: linear-gradient(to top, rgba(3, 5, 14, 0.9) 22%, rgba(3, 5, 14, 0.62) 55%, rgba(3, 5, 14, 0));
+  pointer-events: none;
+}
+.smp-page[data-smp-stage="on"] .smp-credits-sign .smp-envoi {
+  max-width: none;
+  margin: 0;
+  font: 600 calc(var(--cw) * 0.0212) / 1.1 var(--smp-display);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--smp-gold);
+  text-shadow: 0 0.06em 0 #140904, 0 0 0.5em rgba(255, 150, 60, 0.4), 0 0 1.2em rgba(3, 5, 14, 0.9);
+}
+.smp-page[data-smp-stage="on"] .smp-credits-sign .smp-envoi::after {
+  content: "";
+  display: block;
+  width: 62%;
+  height: 1px;
+  margin: calc(var(--cw) * 0.008) auto calc(var(--cw) * 0.009);
+  background: linear-gradient(to right, transparent, rgba(255, 194, 122, 0.7) 20%, rgba(255, 194, 122, 0.7) 80%, transparent);
+}
+/* the heading is only read out on the stage */
+.smp-page[data-smp-stage="on"] .smp-credits-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* billing: two columns whose centres are the two characters (35 % / 65 % of the quad) */
+.smp-page[data-smp-stage="on"] .smp-people { width: 59%; grid-template-columns: 1fr 1fr; gap: 0; align-items: start; }
+.smp-page[data-smp-stage="on"] .smp-person { gap: calc(var(--cw) * 0.0022); }
+.smp-page[data-smp-stage="on"] .smp-person :is(span, a) { text-shadow: 0 0.05em 0.1em rgba(3, 5, 14, 0.95), 0 0 0.8em rgba(3, 5, 14, 0.8); }
+.smp-page[data-smp-stage="on"] .smp-name { font-size: calc(var(--cw) * 0.0178); letter-spacing: 0.12em; text-transform: uppercase; color: #fff0cf; white-space: nowrap; }
+.smp-page[data-smp-stage="on"] .smp-role { font: italic 400 calc(var(--cw) * 0.0112) / 1.2 var(--smp-serif); color: rgba(232, 220, 200, 0.85); }
+.smp-page[data-smp-stage="on"] .smp-person-links { flex-wrap: nowrap; gap: 0 calc(var(--cw) * 0.014); margin-top: 0; }
+.smp-page[data-smp-stage="on"] .smp-credit-link { font-size: calc(var(--cw) * 0.0092); letter-spacing: 0.14em; padding: 0.4em 0; white-space: nowrap; }
+/* the way home stays in the top left corner of the screen through the whole walk (the hero's own back link,
+   the same destination, steps aside for it) */
+.smp-page[data-smp-stage="on"] .smp-credits .smp-home {
+  position: fixed;
+  top: clamp(0.9rem, 2.4svh, 1.5rem);
+  left: clamp(1.25rem, 3vw, 3rem);
+  z-index: 6;
+  margin: 0;
+}
+.smp-page[data-smp-stage="on"] .smp-hero-title .smp-crumb { display: none; }
+
 .smp-home { margin-top: 2rem; }
 .smp-home .sm-btn { min-height: 44px; }
 .smp-arrow-back { scale: -1 1; }

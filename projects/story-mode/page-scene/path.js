@@ -1,7 +1,7 @@
 // The camera's one continuous path through the Draynor cut, driven by scroll.
 //
 // Keyframes are camera position + look target in GLB metres. Some keyframes are "stops" bound to DOM
-// sections (data-smp-stop="hero" | "desk" | "map" | "what" | "how" | "envoi" | "credits"): when that section's top
+// sections (data-smp-stop="hero" | "desk" | "map" | "what" | "how" | "credits"): when that section's top
 // reaches ~38% of the viewport, the camera arrives at its stop; a stop element with data-smp-hold="<k>" keeps
 // the camera there for k more viewport heights of scrolling (a rest), then it walks on. Between stops the camera eases along a
 // centripetal Catmull-Rom spline; the page scrolls natively (no scroll-jacking) and the camera follows
@@ -15,7 +15,7 @@
 // 'desk' stop: tips down onto the parchment, whose line is DOM text pinned to it, and rests there), goes west
 // along the south half of the room to the treasure map by the door (the 'map' stop: the sentence writes itself
 // on it and its route lights up) and turns right, out of the door. The 'what' stop is the street outside: a walk west past the bench and a low look
-// back south-east at the residents on it. The 'how' stop is the notice board on the study's west wall, a few steps east of there. THE LATER KEYFRAMES ('envoi', 'credits') ARE PROVISIONAL,
+// back south-east at the residents on it. The 'how' stop is the notice board on the study's west wall, a few steps east of there. The 'credits' stop is the creators in the middle of the market. All keys are
 // kept clear of walls (doorway x 18.09-18.90, lintel y 4.35; study ceiling 4.44) and of the residents.
 import * as THREE from 'three';
 
@@ -62,10 +62,15 @@ export const KEYS = [
   { p: V(14.2, 3.68, -14.1), t: V(15.9, 3.74, -12.0) },                             // level with the stall: the gaze starts to leave them
   { p: V(15.2, 3.85, -14.65), t: V(16.98, 3.9, -14.8) },                            // the turn left, the board coming in
   { stop: 'how', p: V(15.93, 3.95, -15.44), t: V(16.98, 3.945, -15.51) },
-  // --- PROVISIONAL from here on
-  { p: V(15.8, 3.88, -14.6), t: V(15.0, 3.75, -12.6) },                             // a step back, turning right (south)
-  { stop: 'envoi', p: V(15.8, 3.8, -12.5), t: V(10.6, 3.6, -15.2) },                 // market edge, stalls to the north-west
-  { stop: 'credits', p: V(14.8, 3.8, -11.4), t: V(18.5, 4.3, -16.2) },               // looking NE back at the study's open door
+  // --- 'credits' (the creators, 2026-12-08): Phyce and Dragons Poor in the middle of the market (creators.js).
+  // From the board the camera turns LEFT, the long way round (east -> north -> west -> south-south-west), stepping
+  // back, walking round the pair between them and the stall (x 13.5-14.5, z -15.5..-16.5), sinking, and ends low (0.56 m over the paving)
+  // north of the pair, looking south and up at them: the moon (azimuth 215, 20 up) between
+  // their heads, the credits text small on their left
+  { p: V(15.5, 3.85, -14.9), t: V(15.3, 3.8, -18.2) },                              // a step back, turning left: north
+  { p: V(13.8, 3.45, -14.7), t: V(10.2, 3.3, -14.0) },                              // west between the stall and the pair (2 m from them), seeing them from the side
+  { p: V(12.7, 2.95, -16.1), t: V(10.4, 3.2, -14.0) },                              // round the stall's corner to their front, sinking
+  { stop: 'credits', p: V(11.71, 2.75, -16.59), t: V(9.99, 3.01, -14.14) },
 ];
 export const STOP_NAMES = KEYS.filter((k) => k.stop).map((k) => k.stop);
 

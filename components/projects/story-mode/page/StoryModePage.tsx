@@ -2,13 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { Fragment } from "react";
 import Link from "next/link";
-import Reveal from "@/components/Reveal";
 import type { Project } from "@/projects";
-import { CREATORS, safeHref, type Creator } from "@/projects/story-mode/creators";
 import StoryVideo from "./StoryVideo";
 import StoryScene from "./StoryScene";
 import StorySound from "./StorySound";
-import { BOARD, LINES, SPELL, VOICE_DIR, VOICE_EXTS } from "@/projects/story-mode/page-scene/lines";
+import { BOARD, CREDITS, LINES, SPELL, VOICE_DIR, VOICE_EXTS } from "@/projects/story-mode/page-scene/lines";
 import "../story-mode-section.css";
 import "./story-mode-page.css";
 
@@ -158,8 +156,8 @@ function InkLine() {
 }
 
 /**
- * The 'what' heading. On the desktop stage the scene draws it as solid letters standing on the road (title3d.js,
- * from the same SPELL.rows) and this text is visually hidden; in flow it is the visible heading.
+ * The 'what' heading. On the desktop stage this text stands on the road beside the residents (pinned to a quad in
+ * the scene) and appears letter by letter (--d per letter); in flow it is a plain centred heading.
  */
 function SpellLine() {
   const total = SPELL.rows.reduce((n, r) => n + r.length, 0);
@@ -239,14 +237,6 @@ function RuneDivider() {
   );
 }
 
-function Gem({ className }: { className: string }) {
-  return (
-    <svg className={className} viewBox="0 0 12 12" aria-hidden="true">
-      <path d="M6 0.8 L11.2 6 L6 11.2 L0.8 6 Z" />
-    </svg>
-  );
-}
-
 function Arrow({ className = "" }: { className?: string }) {
   return (
     <svg className={`sm-btn-arrow ${className}`} viewBox="0 0 20 12" aria-hidden="true">
@@ -256,61 +246,9 @@ function Arrow({ className = "" }: { className?: string }) {
 }
 
 /** A creator's name, linked to their page when the list has a safe link. */
-function CreatorName({ creator }: { creator: Creator }) {
-  const href = safeHref(creator.url);
-  if (!href) return <strong className="smp-name">{creator.name}</strong>;
-  const external = /^https?:\/\//i.test(href);
-  return (
-    <a
-      className="smp-name"
-      href={href}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-    >
-      {creator.name}
-      {external && <NewTab />}
-    </a>
-  );
-}
-
-/** The colophon sentence, built from creators.json (phyce = plugin author, pashaGhub = designer). */
-function Colophon() {
-  const author = CREATORS.find((c) => /plugin author/i.test(c.role));
-  const designer = CREATORS.find((c) => /designer/i.test(c.role));
-  const others = CREATORS.filter((c) => c !== author && c !== designer);
-  return (
-    <p className="smp-colophon">
-      {author && (
-        <>
-          Natural Speech was written by <CreatorName creator={author} />, who also made the RuneLite
-          plugin stats tracker.{" "}
-        </>
-      )}
-      {designer && (
-        <>
-          Story Mode was designed by <CreatorName creator={designer} />.
-        </>
-      )}
-      {others.length > 0 && (
-        <>
-          {" "}
-          With thanks to{" "}
-          {others.map((c, i) => (
-            <span key={c.name}>
-              {i > 0 && (i === others.length - 1 ? " and " : ", ")}
-              <CreatorName creator={c} />
-              {c.role && <span className="smp-role"> ({c.role.toLowerCase()})</span>}
-            </span>
-          ))}
-          .
-        </>
-      )}
-    </p>
-  );
-}
-
 export default function StoryModePage({ project }: { project: Project }) {
   const back = `/#${project.sectionId}`;
-  const { title, tagline, video, links, poster } = project;
+  const { title, tagline, video, poster } = project;
 
   return (
     <main id="main" className="smp-page sm-section">
@@ -469,46 +407,42 @@ export default function StoryModePage({ project }: { project: Project }) {
 
           <RuneDivider />
 
-          <p className="smp-envoi" data-smp-stop="envoi">
-            We made Story Mode to help people make memories and tell their own stories.
-          </p>
-
-          <RuneDivider />
-
-          <Reveal className="smp-reveal">
-            <section className="smp-passage smp-colophon-block" aria-labelledby="smp-colophon" data-smp-stop="credits">
-              <h2 id="smp-colophon" className="smp-h2 smp-h2-center">
-                Colophon
+          {/* the creators (the scene's last stop, 'credits': Phyce and Dragons Poor as their game characters in the
+              middle of the market, the moon over them). In flow: the closing line, the heading, the two with what
+              they made and their links. On the desktop stage the same block stands on the paving beside the pair
+              (data-smp-anchor: pinned to a quad in the scene, like the residents' heading), in lettering of light;
+              the section is the scroll room for the walk across the market, and the way home sits at its foot */}
+          <section className="smp-passage smp-credits" aria-labelledby="smp-creators" data-smp-stop="credits">
+            <div className="smp-credits-sign" data-smp-anchor="credits-sign">
+              <p className="smp-envoi">{CREDITS.line}</p>
+              <h2 id="smp-creators" className="smp-h2 smp-h2-center smp-credits-title">
+                {CREDITS.title}
               </h2>
-              <Colophon />
+              <ul className="smp-people" role="list">
+                {CREDITS.people.map((c) => (
+                  <li key={c.key} className="smp-person">
+                    <span className="smp-name">{c.name}</span>
+                    <span className="smp-role">{c.role}</span>
+                    <span className="smp-person-links">
+                      {c.links.map((l) => (
+                        <a key={l.href} className="smp-credit-link" href={l.href} target="_blank" rel="noopener noreferrer">
+                          {l.label}
+                          <NewTab />
+                        </a>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-              <nav aria-label="Story Mode links" className="smp-links">
-                {links.repo && (
-                  <a className="sm-btn sm-btn-lg" href={links.repo} target="_blank" rel="noopener noreferrer">
-                    <Gem className="sm-btn-gem" />
-                    Natural Speech on GitHub
-                    <NewTab />
-                    <Arrow />
-                  </a>
-                )}
-                {links.site && (
-                  <a className="sm-btn sm-btn-lg" href={links.site} target="_blank" rel="noopener noreferrer">
-                    <Gem className="sm-btn-gem" />
-                    More from phyce
-                    <NewTab />
-                    <Arrow />
-                  </a>
-                )}
-              </nav>
-
-              <p className="smp-home">
-                <Link href={back} className="sm-btn sm-btn-sm">
-                  <Arrow className="smp-arrow-back" />
-                  Back to Secret Quasar
-                </Link>
-              </p>
-            </section>
-          </Reveal>
+            <p className="smp-home">
+              <Link href={back} className="sm-btn sm-btn-sm">
+                <Arrow className="smp-arrow-back" />
+                Back to Secret Quasar
+              </Link>
+            </p>
+          </section>
         </div>
       </article>
     </main>

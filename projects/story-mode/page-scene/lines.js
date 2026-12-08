@@ -70,3 +70,30 @@ export const BOARD = {
     },
   ],
 };
+
+/**
+ * The creators (the last stop, 'credits'): the closing line, then who made what and where to find them. One source
+ * for the page's markup; the scene stands the two as their game characters on the market (creators.js), in this
+ * order from left to right.
+ */
+export const CREDITS = {
+  title: 'Creators',
+  line: 'We made Story Mode to help people make memories and tell their own stories.',
+  people: [
+    {
+      key: 'phyce',
+      name: 'Phyce',
+      role: 'Plugin author',
+      links: [
+        { label: 'phyce.dev', href: 'https://phyce.dev/' },
+        { label: 'Natural Speech', href: 'https://github.com/phyce/rl-natural-speech' },
+      ],
+    },
+    {
+      key: 'dragons-poor',
+      name: 'Dragons Poor',
+      role: 'Story Mode designer',
+      links: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/pavel-sucharev/' }],
+    },
+  ],
+};

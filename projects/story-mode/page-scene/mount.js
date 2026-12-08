@@ -26,6 +26,7 @@ import { createScry } from './scry.js';
 import { loadResidents, buildSchedule } from './residents.js';
 import { createSpell } from './spell.js';
 import { createBoard, BOARD_TEXT, BOARD_ROOM } from './board.js';
+import { loadCreators, CREDITS_QUAD, POSTER_DIST } from './creators.js';
 import { getVoices } from './voices.js';
 import { createAnchors } from './anchors.js';
 import { createPath, createScrollMap, spring, aimAt, KEYS, STOP_NAMES } from './path.js';
@@ -52,6 +53,9 @@ const WHAT_P = KEYS.find((k) => k.stop === 'what')?.p ?? new THREE.Vector3(11.7,
 const uprightTo = (c) => new THREE.Vector3(WHAT_P.x - c.x, 0, WHAT_P.z - c.z).normalize();
 /** the street outside the study (the camera must be in it for the spell to show: never through the walls) */
 const OUTDOORS = new THREE.Box3(new THREE.Vector3(6, 2, -15.0), new THREE.Vector3(34, 12, -2));
+/** the credits text beside the creators: upright, turned to the 'credits' camera; shown on the market only */
+const CREDITS_P = KEYS.find((k) => k.stop === 'credits')?.p ?? new THREE.Vector3(11.71, 2.75, -16.59);
+const MARKET = new THREE.Box3(new THREE.Vector3(2, 2, -20.5), new THREE.Vector3(14.6, 6, -8));
 /** voices: the distance (m) at which a speaker is at full volume; nearer is not louder */
 const VOICE_REF = 5.6;
 
@@ -157,6 +161,12 @@ export function mountStoryScene(root, stage, { page }) {
         name: 'how-board', center: BOARD_TEXT.center, width: BOARD_TEXT.width, height: BOARD_TEXT.height,
         normal: BOARD_TEXT.normal, room: BOARD_ROOM, passive: true, facing: [0.35, 0.6],
       },
+      // the creators' poster lettering at the foot of the last frame: title, names, roles, links (interactive)
+      {
+        name: 'credits-sign', center: CREDITS_QUAD.center, width: CREDITS_QUAD.width, height: CREDITS_QUAD.height,
+        normal: new THREE.Vector3().subVectors(CREDITS_P, CREDITS_QUAD.center).normalize(),
+        room: MARKET, facing: [0.75, 0.93],
+      },
     ]);
     const heroWindow = anchors.get('hero-window');
     const deskPage = anchors.get('desk-page');
@@ -167,7 +177,9 @@ export function mountStoryScene(root, stage, { page }) {
     const whatKey = KEYS.find((k) => k.stop === 'what');
     const howBoard = anchors.get('how-board');
     const howKey = KEYS.find((k) => k.stop === 'how');
-    const WI = STOP_NAMES.indexOf('what'), MI = STOP_NAMES.indexOf('map');
+    const creditsSign = anchors.get('credits-sign');
+    const creditsKey = KEYS.find((k) => k.stop === 'credits');
+    const WI = STOP_NAMES.indexOf('what'), MI = STOP_NAMES.indexOf('map'), CI = STOP_NAMES.indexOf('credits');
     // the ink: a stop's text writes itself once the camera has (nearly) arrived there (CSS transitions, started
     // by data-smp-ink="on"); it is wiped again only when the camera goes back most of the way to the stop before
     // (`t0`: the wall clock when it started, s, as the CSS transitions run: the map's route lights as its second
@@ -210,6 +222,7 @@ export function mountStoryScene(root, stage, { page }) {
     let scry = null;
     let mapGlow = null;
     let residents = null;
+    let creators = null;
     let spell = null;
     // the residents' conversation: its clock (s into `sched`, < 0 = not running) and this cycle's schedule
     let ct = -1, sched = null, lastLine = -1, schedVer = -1;
@@ -292,6 +305,22 @@ export function mountStoryScene(root, stage, { page }) {
         camera.position.copy(howKey.p);
         camera.lookAt(howKey.t);
         anchors.size('how-board', camera, vw, vh, { min: 320, max: 1500 });
+      }
+      if (staged && creditsSign?.el && creditsKey) {
+        camera.position.copy(creditsKey.p);
+        camera.lookAt(creditsKey.t);
+        camera.updateMatrixWorld();
+        // the poster lettering sits on the foot of the frame at every aspect (the vertical FOV changes with it):
+        // its quad is placed POSTER_DIST in front of the stop's camera, its lower edge a small margin over the
+        // frame's lower edge, square to the camera
+        const half = Math.atan(CREDITS_QUAD.height / 2 / POSTER_DIST);
+        const down = THREE.MathUtils.degToRad(camera.fov) / 2 - half - THREE.MathUtils.degToRad(1.3);
+        const fwd = camera.getWorldDirection(new THREE.Vector3());
+        const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+        creditsSign.def.center.copy(creditsKey.p)
+          .addScaledVector(fwd, POSTER_DIST * Math.cos(down)).addScaledVector(up, -POSTER_DIST * Math.sin(down));
+        creditsSign.normal.subVectors(creditsKey.p, creditsSign.def.center).normalize();
+        anchors.size('credits-sign', camera, vw, vh, { min: 600, max: 2200 });
       }
       camera.position.copy(path.pos.points[0]);
       if (staged && heroWindow?.el) {
@@ -413,7 +442,8 @@ export function mountStoryScene(root, stage, { page }) {
         : 0;
       if (staged) {
         const near = prog > MI - 0.15;
-        voices.setShown(near);
+        // the sound toggle leaves before the creators' poster (nothing speaks there; its corner carries the billing)
+        voices.setShown(near && prog < CI - 0.45);
         // load the clips (only those that exist) well before the door, so the lines are timed by them
         if (near) voices.prepare();
       }
@@ -439,6 +469,7 @@ export function mountStoryScene(root, stage, { page }) {
         } else if (ct >= 0) { ct = -1; lastLine = -1; voices.stop(); }
       }
       residents?.update(time, P, chat, sched, ct, camera);
+      creators?.update(time);
       // the voice of the line being spoken: started with it, its volume and pan following the camera
       if (residents && staged && ct >= 0 && sched) {
         const l = sched.lines.find((x) => ct >= x.start && ct < x.start + x.len);
@@ -612,7 +643,24 @@ export function mountStoryScene(root, stage, { page }) {
               if (motion.value) requestFrame();
             });
           })
-          .catch((err) => { if (!disposed) console.warn('[story-scene] residents', err); });
+          .catch((err) => { if (!disposed) console.warn('[story-scene] residents', err); })
+          // the creators on the market (the last stop): after the residents, the same way
+          .then(() => (disposed || lost ? null : loadCreators(w.avatar, w.raycastDown, { signal: abort.signal })))
+          .then((c) => {
+            if (!c) return;
+            if (disposed) { c.dispose(); return; }
+            disposers.push(() => { creators = null; c.dispose(); });
+            if (lost) return;
+            c.update(0);
+            return renderer.compileAsync(c.group, camera, scene).then(() => {
+              if (disposed || lost) return;
+              scene.add(c.group);
+              creators = c;
+              if (root.__smpScene) root.__smpScene.creators = c;
+              if (motion.value) requestFrame();
+            });
+          })
+          .catch((err) => { if (!disposed) console.warn('[story-scene] creators', err); });
       })
       .catch((err) => {
         if (disposed) return;
