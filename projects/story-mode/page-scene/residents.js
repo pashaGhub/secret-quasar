@@ -1,6 +1,6 @@
 // Three Draynor residents on the street right outside the study (the 'what' stop), one compact group round the
 // street bench, three personalities: NED, the old sailor, sits on the bench (the game's garden-bench sit loop,
-// slow nods, the odd head-scratch); AGGIE the witch sits beside him with her arms crossed, cackling after her line;
+// a chuckle at the end of his line, the odd head-scratch); AGGIE the witch sits beside him with her arms crossed;
 // MARTIN the Master Gardener stands at its east end, nodding and shrugging. The sentence in the sky above them
 // (spell.js) appears by itself: nobody casts it. The market square, its stalls and the road to it stay
 // free for later sections. residents.glb: the game's own models and animations, rigid bones (see
@@ -69,7 +69,7 @@ export function buildSchedule(durationOf) {
   LINES.forEach((l, i) => {
     const len = durationOf(l.who, i) ?? estimateDuration(l.text);
     lines.push({ i, who: l.who, start: t, len, show: len + LINE_TAIL });
-    gestures.push([l.who, l.gesture, l.at === 'end' ? t + len - 0.1 : t + l.at]);
+    if (l.gesture) gestures.push([l.who, l.gesture, l.at === 'end' ? t + len - 0.1 : l.at < 0 ? t + len + l.at : t + l.at]);
     t += len + (i < LINES.length - 1 ? GAP : 0);
   });
   for (const [who, g, dt] of REST_GESTURES) gestures.push([who, g, t + dt]);

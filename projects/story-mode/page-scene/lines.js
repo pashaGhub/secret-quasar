@@ -5,16 +5,17 @@
 // page lists the files that exist when it is built (StoryModePage: voiceManifest), so a missing clip is simply no
 // sound for that line, and no request is made for it.
 
-/** @typedef {{ who: 'aggie' | 'ned' | 'martin', name: string, text: string, gesture: string, at: number | 'end' }} Line */
+/** @typedef {{ who: 'aggie' | 'ned' | 'martin', name: string, text: string, gesture: string | null, at: number | 'end' }} Line */
 
 /**
- * In order. `gesture` plays with the line: `at` = s after the line starts, or 'end' = as it ends (Aggie cackles
- * after hers).
+ * In order. `gesture` plays with the line (null = none): `at` = s after the line starts, a negative number = that
+ * many s before it ends, or 'end' = as it ends. Ned's voice clip ends in a chuckle (from ~4.1 s of 5.3 s), so his
+ * seated laugh starts 1.3 s before the end; Aggie's clip has no laugh, so she only listens with her arms crossed.
  * @type {Line[]}
  */
 export const LINES = [
-  { who: 'aggie', name: 'Aggie', text: 'A hundred years they walked straight past me. Now they stop and listen.', gesture: 'sit_laugh', at: 'end' },
-  { who: 'ned', name: 'Ned', text: 'Forty years at sea, and at last somebody asks.', gesture: 'sit_nod', at: 0.15 },
+  { who: 'aggie', name: 'Aggie', text: 'A hundred years they walked straight past me. Now they stop and listen.', gesture: null, at: 0 },
+  { who: 'ned', name: 'Ned', text: 'Forty years at sea, and at last somebody asks.', gesture: 'sit_laugh', at: -1.3 },
   { who: 'martin', name: 'Martin the Master Gardener', text: 'Mind the marigolds. They have feelings too, you know.', gesture: 'shrug', at: 0.35 },
 ];
 

@@ -699,3 +699,9 @@ clouds x 0.7, brighter stars; the wide glow round the moon cut (it washed that h
 #2f5480 -> #111c3d, village sky / ground light x 0.6 / 0.7 and shifted to violet, moon x 1.3 (more contrast between
 moonlit ground and shadow), three's hemisphere light 1.5 -> 1.05. Mist darker and more violet, light pillars x 1.3.
 The study's interior light is unchanged. The no-WebGL fallback gradient (CSS) still has the old, lighter blues.
+
+Review, 2026-12-08 (residents): Aggie's voice clip has no laugh, Ned's ends in a chuckle (speech to ~4.1 s, laugh
+4.4-5.0 s of 5.33 s). Aggie's `sit_laugh` is no longer played (gesture null: she listens, arms crossed); Ned gets
+`sit_laugh` = the upper body of the game's laugh emote over his bench sit (video-studio recipe; `ned_sk` re-exported
+with `emote_laugh:laugh`), started 1.3 s before his line ends (`at: -1.3`: negative = before the end). His nod with
+the line is gone (one gesture per line). residents.glb 191 -> 231 KB (brotli 32 KB).
