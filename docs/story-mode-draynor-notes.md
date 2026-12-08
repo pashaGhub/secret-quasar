@@ -506,3 +506,65 @@ much space on the right, change the camera angle to give the title room").
 - Same day: the sound sign standing in the scene (`.smp-cue`, anchor `what-sound`) was removed on request; the
   only hint is the one line beside the speaker button, with an arrow nudging toward it and rings of light
   leaving the button while the sound waits for a first click.
+
+## 'How' stop: the notice board (as built, 2026-12-07)
+
+User: "news board on the wall of the house", theme "How it works", three parts (the plugin, ElevenLabs as an
+advert rather than a spec, custom voices); "keep the frame of the board original, but what is on the board can be
+redone".
+
+The board is the game's own, on the study's **west** wall (x 17.0), facing the market, just round the corner from
+the front door. Measured by ray casts (4 cm grid) and from the triangles of `ground__mesh`:
+
+| What | GLB |
+|---|---|
+| Frame (kept) | outer z -16.00 … -15.03, y 3.57 … 4.32 (0.97 x 0.75 m), front face x 16.94, spikes at the corners |
+| Field inside it | z -15.89 … -15.11, y 3.68 … 4.21 (**0.78 x 0.53 m**), the game's pale backing at x 16.984 |
+| Old contents (removed) | curled sheets and pins, x 16.875 … 16.984: every triangle whose centroid is in `BOARD_PAPERS` is collapsed at load (`hideTriangles`, world.js) |
+| Ground in front | y 2.6 (the board's centre is 1.35 m over it); the stall x 13.5-14.75, z -15.1 … -16.9, canopy top y ~3.95 |
+
+New contents (`page-scene/board.js`, layout in `lines.js` `BOARD`): a cork field 4 mm in front of the backing
+(canvas texture, frame shade along the edges, a soft shadow baked under each sheet), a title strip and three
+notes (paper canvas textures with deckled alpha edges, 11 mm off the cork, each hanging a little crooked) and
+cut-gem pins. All unlit (`toneMapped: false`) times a moonlight tint (0.6, 0.66, 0.8), so the ink keeps its contrast.
+
+The words are DOM text (anchor `how-board`, the field's quad on the sheets' face, `passive`, room and facing below). One element covers the
+field; the heading and each passage are absolutely placed on their sheet from the same `box` / `roll` numbers the
+scene hangs the sheets by. Dark ink with `mix-blend-mode: multiply`; first built to ink in on arrival;
+user: "text should be on notes already", so it is simply there whenever the board is seen from the street (room
+widened to x 10-16.95, z -16.7 … -12; facing 0.35-0.6). Base width 890 px at 1600 x 900; body 0.0248 x that (22 px), headings 0.0245.
+In flow (phones, reduced motion): heading + three numbered run-in passages, as before.
+
+Copy (ours): The plugin / ElevenLabs / Custom voices, 26-28 words each. "Free plugin" = Plugin Hub; "Free to try"
+= ElevenLabs' free tier. No comparison of the voices with real people.
+
+Camera (path.js): from the residents' drift the camera now turns LEFT (east) instead of right to the market:
+
+| Key | p | t | note |
+|---|---|---|---|
+| turn | 12.4, 3.5, -13.5 | 16.2, 3.72, -12.7 | east along the street; the title on the road and the residents pass on the right |
+| past the stall | 14.3, 3.78, -13.85 | 16.98, 3.9, -14.95 | 1.2 m south of the stall's corner; the board ahead-left |
+| **how** (stop, hold 0.75) | 15.93, 3.95, -15.44 | 16.98, 3.945, -15.51 | 1.05 m from the board, ~3° off square-on; the frame ≈ 68 % of the width and ≈ 85 % of the height at 16:9; the door casing and the bank at the right edge |
+| leaving (provisional) | 15.8, 3.88, -14.6 | 15.0, 3.75, -12.6 | a step back, turning south; then 'envoi' and 'credits' as before (still provisional) |
+
+Section heights on the stage: 'what' 230 svh (unchanged), 'how' 210 svh.
+Not checked by eye: frame rate, phones beyond "the in-flow page still reads" (there the
+scene's blank notes pass behind the text column).
+
+### Review, 2026-12-08
+
+- "Text should be on notes already": no inking on arrival (see above).
+- Third note's last line: "Your own character can even speak in your voice." (user: cloning works on the free tier too).
+- "Too long scroll" on the residents: section 230 → **150 svh**, hold 0.55 → **0.4** (the walk to the board is 1.1
+  viewport heights of scroll at 1600 x 900).
+- "Camera movement to the board ... unnecessary movements": the two drift keys and the separate turn are gone. One
+  move: east toward the board with the gaze still on the residents, then a single pan left onto the board.
+
+| Key | p | t |
+|---|---|---|
+| what (stop, ease 0.5, hold 0.4) | 11.7, 3.3, -14.2 | 15.58, 3.62, -11.23 |
+| walking east, watching the residents | 12.9, 3.46, -14.05 | 15.5, 3.65, -11.15 |
+| level with the stall (1 m south of it) | 14.2, 3.68, -14.1 | 15.9, 3.74, -12.0 |
+| the pan left | 15.2, 3.85, -14.65 | 16.98, 3.9, -14.8 |
+| how (stop, hold 0.75) | 15.93, 3.95, -15.44 | 16.98, 3.945, -15.51 |
+

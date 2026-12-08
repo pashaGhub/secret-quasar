@@ -8,7 +8,7 @@ import { CREATORS, safeHref, type Creator } from "@/projects/story-mode/creators
 import StoryVideo from "./StoryVideo";
 import StoryScene from "./StoryScene";
 import StorySound from "./StorySound";
-import { LINES, SPELL, VOICE_DIR, VOICE_EXTS } from "@/projects/story-mode/page-scene/lines";
+import { BOARD, LINES, SPELL, VOICE_DIR, VOICE_EXTS } from "@/projects/story-mode/page-scene/lines";
 import "../story-mode-section.css";
 import "./story-mode-page.css";
 
@@ -27,28 +27,18 @@ import "./story-mode-page.css";
  * Server component; the only client islands are the video facade, the reveals and the scene layer.
  */
 
-const HOW_IT_WORKS = [
-  {
-    n: "I.",
-    title: "The plugin.",
-    body: "Natural Speech, written by phyce, is on the RuneLite Plugin Hub. It reads the game's lines aloud as they appear. For Story Mode that means NPC dialogue, NPC overhead text and your own lines in conversation.",
-  },
-  {
-    n: "II.",
-    title: "The voice.",
-    body: "Natural Speech has two engines: Piper, which runs on your computer, and ElevenLabs. Story Mode is built on ElevenLabs. You connect your own ElevenLabs account with an API key, and the plugin sends the dialogue text there to be voiced. ElevenLabs has a free tier.",
-  },
-  {
-    n: "III.",
-    title: "A voice for every character.",
-    body: "Each NPC can have its own voice. Right-click a character to give it a random male or female voice, or pick one in the voice explorer. Voices you add, design or clone in your ElevenLabs library show up in the plugin too.",
-  },
-  {
-    n: "IV.",
-    title: "Remembered lines.",
-    body: "Generated lines are cached on your computer. When a dialogue comes around again, it plays from disk and costs no ElevenLabs credits. You choose how large the cache may grow.",
-  },
-];
+/** Where a block of the 'How it works' text sits on the notice board (stage only: fractions of the board's
+ * field and the sheet's roll); ignored by the in-flow layout. */
+function boardBox(box: number[], roll: number) {
+  const pct = (v: number) => `${(v * 100).toFixed(2)}%`;
+  return {
+    "--x": pct(box[0]),
+    "--y": pct(box[1]),
+    "--w": pct(box[2]),
+    "--h": pct(box[3]),
+    "--r": `${roll}deg`,
+  } as React.CSSProperties;
+}
 
 /**
  * The line written on the parchment at the desk stop, word by word. Each sentence is a list of chunks (a few
@@ -433,7 +423,7 @@ export default function StoryModePage({ project }: { project: Project }) {
             className="smp-passage smp-what"
             aria-labelledby="smp-what"
             data-smp-stop="what"
-            data-smp-hold="0.55"
+            data-smp-hold="0.4"
             data-smp-voices={JSON.stringify(voiceManifest())}
           >
             <div className="smp-spell" data-smp-anchor="what-spell">
@@ -448,26 +438,34 @@ export default function StoryModePage({ project }: { project: Project }) {
             </ul>
           </section>
 
-          <Reveal className="smp-reveal">
-            <section className="smp-passage" aria-labelledby="smp-how" data-smp-stop="how">
-              <h2 id="smp-how" className="smp-h2">
+          {/* 'How it works' (the scene's 'how' stop: the game's notice board on the study's west wall). In flow: a
+              heading and three numbered passages. On the desktop stage the same heading and passages are the
+              writing on the board's title strip and its three pinned notes (data-smp-anchor: pinned to the board's
+              field; each block sits on its sheet, placed by the fractions in lines.js BOARD that the scene hangs
+              the sheets by), there whenever the board is in view; the section is the scroll room for the rest there */}
+          <section className="smp-passage smp-how" aria-labelledby="smp-how" data-smp-stop="how" data-smp-hold="0.75">
+            <div className="smp-board" data-smp-anchor="how-board">
+              <h2 id="smp-how" className="smp-h2 smp-board-title" style={boardBox(BOARD.titleBox, BOARD.titleRoll)}>
                 <span className="smp-h2-rune" aria-hidden="true">
                   ◆
                 </span>
-                How it works
+                {BOARD.title}
               </h2>
               <ol className="smp-passages" role="list">
-                {HOW_IT_WORKS.map((s) => (
-                  <li key={s.n}>
+                {BOARD.notes.map((s) => (
+                  <li key={s.key} className="smp-note" style={boardBox(s.box, s.roll)}>
                     <span className="smp-numeral" aria-hidden="true">
                       {s.n}
                     </span>
-                    <h3 className="smp-runin">{s.title}</h3> <p className="smp-runin-text">{s.body}</p>
+                    <h3 className="smp-runin">
+                      {s.title}
+                      <span className="smp-runin-dot">.</span>
+                    </h3> <p className="smp-runin-text">{s.text}</p>
                   </li>
                 ))}
               </ol>
-            </section>
-          </Reveal>
+            </div>
+          </section>
 
           <RuneDivider />
 

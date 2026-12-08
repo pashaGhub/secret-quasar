@@ -15,7 +15,7 @@
 // 'desk' stop: tips down onto the parchment, whose line is DOM text pinned to it, and rests there), goes west
 // along the south half of the room to the treasure map by the door (the 'map' stop: the sentence writes itself
 // on it and its route lights up) and turns right, out of the door. The 'what' stop is the street outside: a walk west past the bench and a low look
-// back south-east at the residents on it, then a turn toward the market. ALL LATER KEYFRAMES ('how', 'envoi', 'credits') ARE PROVISIONAL,
+// back south-east at the residents on it. The 'how' stop is the notice board on the study's west wall, a few steps east of there. THE LATER KEYFRAMES ('envoi', 'credits') ARE PROVISIONAL,
 // kept clear of walls (doorway x 18.09-18.90, lintel y 4.35; study ceiling 4.44) and of the residents.
 import * as THREE from 'three';
 
@@ -48,19 +48,22 @@ export const KEYS = [
   // from south-west through south), and stops north-west of the bench, low, looking SOUTH-EAST and a little up at
   // the three: Ned and Aggie on the bench facing it, Martin standing left, the house and the trees behind them and
   // the sentence standing on the road behind Martin (spell.js). Eye 1.1 m over the paving: low, not on the ground. The stop is a slow
-  // move, not a halt (ease); two drift keys while the section scrolls, then a turn right (through south and west)
-  // to the market.
+  // move, not a halt (ease): the camera leaves it already walking toward the board.
   { p: V(18.35, 3.8, -14.55), t: V(15.5, 3.75, -10.9) },                            // through the doorway (x 18.09-18.90), the bench ahead-right
   { p: V(16.3, 3.5, -14.35), t: V(15.75, 3.68, -11.15) },                             // west along the strip, sinking
   { p: V(14.0, 3.42, -14.4), t: V(15.65, 3.66, -11.2) },                              // level with the bench: looking south
   { stop: 'what', ease: 0.5, p: V(11.7, 3.3, -14.2), t: V(15.58, 3.62, -11.23) },
-  { p: V(11.6, 3.32, -14.0), t: V(15.5, 3.64, -11.1) },                            // drift
-  { p: V(11.5, 3.36, -13.8), t: V(15.2, 3.68, -10.75) },
-  // the turn right, the long way round (the look target must not pass through the camera): south, then west
-  { p: V(11.45, 3.5, -13.7), t: V(11.0, 3.8, -9.8) },
-  { p: V(11.45, 3.55, -13.6), t: V(7.8, 3.9, -12.6) },
+  // --- 'how' (the notice board, 2026-12-07; the move simplified 2026-12-08): the game's board on the study's west
+  // wall, facing the market. One move, no detour: the camera sets off east toward the board with its eye still on
+  // the residents (they slide to the right of the frame), passes 1 m south of the stall (x 13.5-14.75, z < -15.1,
+  // canopy top y ~3.95), and only then turns left to the board and steps up to it: 1.05 m from it, eye 1.35 m over
+  // the ground there, ~3 deg off square-on. It rests there (data-smp-hold)
+  { p: V(12.9, 3.46, -14.05), t: V(15.5, 3.65, -11.15) },                           // walking east, still watching the residents
+  { p: V(14.2, 3.68, -14.1), t: V(15.9, 3.74, -12.0) },                             // level with the stall: the gaze starts to leave them
+  { p: V(15.2, 3.85, -14.65), t: V(16.98, 3.9, -14.8) },                            // the turn left, the board coming in
+  { stop: 'how', p: V(15.93, 3.95, -15.44), t: V(16.98, 3.945, -15.51) },
   // --- PROVISIONAL from here on
-  { stop: 'how', p: V(11.5, 3.75, -13.6), t: V(7.8, 3.94, -16.6) },                  // the market, looking NW
+  { p: V(15.8, 3.88, -14.6), t: V(15.0, 3.75, -12.6) },                             // a step back, turning right (south)
   { stop: 'envoi', p: V(15.8, 3.8, -12.5), t: V(10.6, 3.6, -15.2) },                 // market edge, stalls to the north-west
   { stop: 'credits', p: V(14.8, 3.8, -11.4), t: V(18.5, 4.3, -16.2) },               // looking NE back at the study's open door
 ];

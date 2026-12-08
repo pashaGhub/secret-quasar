@@ -765,7 +765,7 @@
    and the turn to the market. 'How it works' is not part of this scene: the height keeps its heading below the
    viewport until the turn has taken the residents and the spell out of frame (they leave at ~0.6 of the way from
    'what' to 'how'; the heading's top reaches the viewport's bottom edge at ~0.65) */
-.smp-page[data-smp-stage="on"] .smp-what { height: 230vh; height: 230svh; margin: 100vh 0 0; margin: 100svh 0 0; }
+.smp-page[data-smp-stage="on"] .smp-what { height: 150vh; height: 150svh; margin: 100vh 0 0; margin: 100svh 0 0; }
 .smp-page[data-smp-stage="on"] .smp-spell {
   position: fixed;
   left: 0;
@@ -972,6 +972,78 @@
 }
 
 /* closing line */
+/* ── 'How it works' on the notice board (the 'how' stop). In flow (default): the heading and the numbered passages
+   above. On the desktop stage the block is pinned to the field of the game's notice board on the study's west wall
+   (scene: anchors 'how-board', 0.78 x 0.53 m, drawn ~1:1 at the stop; --smp-anchor-w = its projected width): the
+   heading lies on the title strip, each passage on its pinned note (--x/--y/--w/--h/--r from lines.js BOARD, the
+   same numbers the scene hangs the sheets by). Dark ink, multiplied into the paper, on the notes
+   whenever the board is in view (not written on arrival). No box, no plate: the sheets are the scene's. ── */
+/* the walk from the residents, a rest at the board (data-smp-hold 0.75), then on to the market */
+.smp-page[data-smp-stage="on"] .smp-how { height: 210vh; height: 210svh; margin: 0; }
+.smp-page[data-smp-stage="on"] .smp-board {
+  --bw: var(--smp-anchor-w, 52rem);
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: var(--bw);
+  aspect-ratio: 78 / 53;
+  margin: 0;
+  transform-origin: 0 0;
+  mix-blend-mode: multiply;
+  color: #2c1a0c;
+  -webkit-font-smoothing: antialiased;
+}
+.smp-page[data-smp-stage="on"] .smp-board :is(h2, h3, p, li, span) { text-shadow: none; }
+.smp-page[data-smp-stage="on"] .smp-board :is(.smp-board-title, .smp-note) {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  margin: 0;
+  rotate: var(--r);
+}
+.smp-page[data-smp-stage="on"] .smp-board-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 0.12em;
+  font: 700 calc(var(--bw) * 0.036) / 1 var(--smp-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #6d1c12;
+}
+.smp-page[data-smp-stage="on"] .smp-board-title .smp-h2-rune { display: none; }
+.smp-page[data-smp-stage="on"] .smp-board .smp-passages { position: static; }
+.smp-page[data-smp-stage="on"] .smp-note {
+  box-sizing: border-box;
+  padding: calc(var(--bw) * 0.064) calc(var(--bw) * 0.02) 0;
+  text-align: center;
+  font: 400 calc(var(--bw) * 0.0248) / 1.34 var(--smp-serif);
+}
+.smp-page[data-smp-stage="on"] .smp-passages .smp-note + .smp-note { margin-top: 0; }
+.smp-page[data-smp-stage="on"] .smp-note .smp-numeral {
+  position: static;
+  display: block;
+  margin: 0 0 0.5em;
+  font: 700 calc(var(--bw) * 0.019) / 1 var(--smp-display);
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: #8a2a18;
+}
+.smp-page[data-smp-stage="on"] .smp-note .smp-runin {
+  display: block;
+  margin: 0 0 0.75em;
+  font: 700 calc(var(--bw) * 0.0245) / 1.15 var(--smp-display);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  color: #6d1c12;
+}
+.smp-page[data-smp-stage="on"] .smp-note .smp-runin-dot { display: none; }
+.smp-page[data-smp-stage="on"] .smp-note .smp-runin-text { display: block; margin: 0; text-wrap: pretty; hyphens: none; }
+
 .smp-envoi {
   max-width: 26ch;
   margin: 2.4rem auto 0;

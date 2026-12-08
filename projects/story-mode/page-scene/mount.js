@@ -25,6 +25,7 @@ import { createMapGlow } from './map-glow.js';
 import { createScry } from './scry.js';
 import { loadResidents, buildSchedule } from './residents.js';
 import { createSpell } from './spell.js';
+import { createBoard, BOARD_TEXT, BOARD_ROOM } from './board.js';
 import { getVoices } from './voices.js';
 import { createAnchors } from './anchors.js';
 import { createPath, createScrollMap, spring, aimAt, KEYS, STOP_NAMES } from './path.js';
@@ -150,6 +151,12 @@ export function mountStoryScene(root, stage, { page }) {
         normal: uprightTo(SPELL_QUAD.center).applyAxisAngle(new THREE.Vector3(0, 1, 0), TITLE_TURN), room: OUTDOORS, passive: true,
         facing: [0.4, 0.65],
       },
+      // 'How it works': the notes on the game's notice board (board.js), the study's west wall. The words are on
+      // the notes whenever the board is seen from the street (BOARD_ROOM), not written on arrival
+      {
+        name: 'how-board', center: BOARD_TEXT.center, width: BOARD_TEXT.width, height: BOARD_TEXT.height,
+        normal: BOARD_TEXT.normal, room: BOARD_ROOM, passive: true, facing: [0.35, 0.6],
+      },
     ]);
     const heroWindow = anchors.get('hero-window');
     const deskPage = anchors.get('desk-page');
@@ -158,6 +165,8 @@ export function mountStoryScene(root, stage, { page }) {
     const mapKey = KEYS.find((k) => k.stop === 'map');
     const whatSpell = anchors.get('what-spell');
     const whatKey = KEYS.find((k) => k.stop === 'what');
+    const howBoard = anchors.get('how-board');
+    const howKey = KEYS.find((k) => k.stop === 'how');
     const WI = STOP_NAMES.indexOf('what'), MI = STOP_NAMES.indexOf('map');
     // the ink: a stop's text writes itself once the camera has (nearly) arrived there (CSS transitions, started
     // by data-smp-ink="on"); it is wiped again only when the camera goes back most of the way to the stop before
@@ -277,6 +286,12 @@ export function mountStoryScene(root, stage, { page }) {
           }));
           if (rows.length && bw && bh) spell?.setRows(rows);
         }
+      }
+      if (staged && howBoard?.el && howKey) {
+        // the notes' text is drawn ~1:1 at the board stop
+        camera.position.copy(howKey.p);
+        camera.lookAt(howKey.t);
+        anchors.size('how-board', camera, vw, vh, { min: 320, max: 1500 });
       }
       camera.position.copy(path.pos.points[0]);
       if (staged && heroWindow?.el) {
@@ -552,6 +567,8 @@ export function mountStoryScene(root, stage, { page }) {
         mapGlow = createMapGlow(scene, STUDY.map.dashes, STUDY.map.star);
         spell = createSpell(scene, SPELL_QUAD);
         disposers.push(() => spell?.dispose());
+        const board = createBoard(scene);
+        disposers.push(() => board.dispose());
         layout();
         spr.set(scroll.progress(scrollY));
         // compile while the CSS night still shows, then take the render slot

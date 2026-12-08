@@ -16,6 +16,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOON_DIR } from './sky.js';
 
+import { BOARD_PAPERS } from './board.js';
+
 export const DRAYNOR_URL = '/projects/story-mode/draynor.glb';
 export const PROPS_URL = '/projects/story-mode/scene.glb';
 
@@ -503,6 +505,9 @@ export async function loadWorld(scene, rig, { signal } = {}) {
   // street-level cameras the foliage hides the rest, so it read as a character cut in half. Its ~133
   // triangles are collapsed (the trunk next to it is kept).
   hideTriangles(ground, new THREE.Box3(new THREE.Vector3(16.0, 2.6, -8.45), new THREE.Vector3(16.4, 3.75, -8.09)));
+  // the notice board on the study's west wall (the 'how' stop): the frame stays, the game's sheets and pins on
+  // it go (board.js hangs the page's notes there instead)
+  hideTriangles(ground, BOARD_PAPERS);
 
   const ray = new THREE.Raycaster();
   const down = new THREE.Vector3(0, -1, 0);

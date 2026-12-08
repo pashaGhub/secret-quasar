@@ -32,3 +32,41 @@ export const SPELL = {
 /** where the voice clips live (public URL) and the file types looked for, in order of preference */
 export const VOICE_DIR = '/projects/story-mode/voices';
 export const VOICE_EXTS = ['.mp3', '.m4a', '.ogg'];
+
+/**
+ * 'How it works': the notice board on the study's west wall (the 'how' stop). One source for the page markup
+ * (heading + three passages) and the scene (board.js: a title strip and three pinned notes on the game's board).
+ * `box` = [left, top, width, height] as fractions of the board's field (inside the frame), `roll` = how crooked the
+ * sheet hangs (degrees, clockwise).
+ */
+export const BOARD = {
+  title: 'How it works',
+  titleBox: [0.29, 0.035, 0.42, 0.165],
+  titleRoll: -0.6,
+  notes: [
+    {
+      key: 'plugin',
+      n: 'I.',
+      title: 'The plugin',
+      text: 'Natural Speech is a free plugin for RuneLite. Add it from the Plugin Hub and Gielinor starts to talk: every line of dialogue is spoken as it appears.',
+      box: [0.03, 0.245, 0.295, 0.725],
+      roll: -1.5,
+    },
+    {
+      key: 'elevenlabs',
+      n: 'II.',
+      title: 'ElevenLabs',
+      text: 'The voices come from ElevenLabs, a studio of expressive AI voices. They whisper, laugh and grumble, so every line sounds acted, never just read out. Free to try.',
+      box: [0.352, 0.262, 0.295, 0.725],
+      roll: 0.7,
+    },
+    {
+      key: 'custom',
+      n: 'III.',
+      title: 'Custom voices',
+      text: 'Every character can sound the way you imagine. Right-click anyone to choose a voice, or design your own. Your own character can even speak in your voice.',
+      box: [0.675, 0.24, 0.295, 0.725],
+      roll: 1.8,
+    },
+  ],
+};
