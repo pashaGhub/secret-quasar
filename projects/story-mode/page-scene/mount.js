@@ -166,7 +166,7 @@ export function mountStoryScene(root, stage, { page }) {
       // Aggie's spell in the sky at the 'what' stop: the section's heading, turned at layout to face the stop's
       // camera; it stays put in the world as the camera drifts and turns away. Outdoors only
       {
-        name: 'what-spell', center: SPELL_QUAD.center, width: SPELL_QUAD.width, height: SPELL_QUAD.height,
+        name: 'what-spell', center: SPELL_QUAD.center.clone(), width: SPELL_QUAD.width, height: SPELL_QUAD.height,
         normal: uprightTo(SPELL_QUAD.center).applyAxisAngle(new THREE.Vector3(0, 1, 0), TITLE_TURN), room: OUTDOORS, passive: true,
         facing: [0.4, 0.65],
       },
@@ -178,7 +178,7 @@ export function mountStoryScene(root, stage, { page }) {
       },
       // the creators' poster lettering at the foot of the last frame: title, names, roles, links (interactive)
       {
-        name: 'credits-sign', center: CREDITS_QUAD.center, width: CREDITS_QUAD.width, height: CREDITS_QUAD.height,
+        name: 'credits-sign', center: CREDITS_QUAD.center.clone(), width: CREDITS_QUAD.width, height: CREDITS_QUAD.height,
         normal: new THREE.Vector3().subVectors(CREDITS_P, CREDITS_QUAD.center).normalize(),
         room: MARKET, facing: [0.75, 0.93], large: true,
       },

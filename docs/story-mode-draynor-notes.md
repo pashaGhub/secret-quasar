@@ -764,3 +764,10 @@ so the stage runs on phones either way up (reduced motion and no-WebGL2 still ge
   while the beard moves with the head, so they stuck out through it.
 - Fix in `world.js`: `hideTriangles(…, box, true)` collapses them at load (`local` = box in the mesh's own units).
   `scene.glb` itself is unchanged.
+
+## Residents title missing after turning a phone sideways (2026-12-10)
+- Upright -> sideways without a reload: the 'what' heading did not show. The `what-spell` anchor's `center` was the
+  same Vector3 object as `SPELL_QUAD.center`, so the tall-screen layout (which moves the anchor to `SPELL_PORTRAIT`)
+  overwrote the sideways position too; turned back, the heading hung over the roofs, out of frame.
+- Fix in `mount.js`: the anchor defs of `what-spell` and `credits-sign` (both re-placed at layout) get their own
+  copy of the centre. Checked emulated 375 x 812 -> 812 x 375 without reloading; not on a real phone.
