@@ -577,6 +577,14 @@ export async function loadWorld(scene, rig, { signal } = {}) {
   const wise = props.scene.getObjectByName('wise_old_man');
   // Dragons Poor (the `avatar`): kept for the creators at the last stop (creators.js places and adds him)
   const avatar = props.scene.getObjectByName('avatar') ?? null;
+  // a three-triangle dark sliver left on the torso where the model was cut into head and torso (the tip of a
+  // head piece below the cut): it stuck out through the beard, which moves with the head. Box in the torso
+  // mesh's own units.
+  hideTriangles(
+    avatar?.getObjectByName('avatar__torso__mesh'),
+    new THREE.Box3(new THREE.Vector3(0.05, 0.94, 0.32), new THREE.Vector3(0.16, 1.01, 0.42)),
+    true,
+  );
   // look names up before anything is moved out of the glTF tree
   const n = (name) => props.scene.getObjectByName(name) ?? book?.getObjectByName(name) ?? wise?.getObjectByName(name);
 
@@ -898,8 +906,9 @@ function separateCoplanar(mesh, eps) {
   return found;
 }
 
-/** Collapse (degenerate) every triangle of `group`'s meshes whose centroid lies in the world box. */
-function hideTriangles(group, box) {
+/** Collapse (degenerate) every triangle of `group`'s meshes whose centroid lies in the world box
+ *  (`local`: the box is in each mesh's own coordinates instead). */
+function hideTriangles(group, box, local = false) {
   if (!group) return 0;
   const v = new THREE.Vector3(), c = new THREE.Vector3();
   let hidden = 0;
@@ -910,7 +919,10 @@ function hideTriangles(group, box) {
     const P = g.attributes.position, I = g.index.array;
     for (let t = 0; t < I.length; t += 3) {
       c.set(0, 0, 0);
-      for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(P, I[t + k]).applyMatrix4(m.matrixWorld));
+      for (let k = 0; k < 3; k++) {
+        v.fromBufferAttribute(P, I[t + k]);
+        c.add(local ? v : v.applyMatrix4(m.matrixWorld));
+      }
       if (box.containsPoint(c.multiplyScalar(1 / 3))) {
         I[t + 1] = I[t + 2] = I[t];
         hidden++;

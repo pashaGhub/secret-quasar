@@ -757,3 +757,10 @@ so the stage runs on phones either way up (reduced motion and no-WebGL2 still ge
   there (it scales with the board's size on screen).
 - Seen emulated at 375 x 812 and 812 x 375 (hero, board, creators). The user's own phone test covered the upright
   layouts before the switch was removed; sideways on a real phone is NOT tested.
+
+## Dragons Poor: sliver through the beard (2026-12-10)
+- A small dark spike showed in the middle of his beard. Cause: three triangles of `avatar__torso__mesh` at its very
+  top (the tip of a head piece that fell below the head/torso cut of the rigid model). They stay with the torso
+  while the beard moves with the head, so they stuck out through it.
+- Fix in `world.js`: `hideTriangles(…, box, true)` collapses them at load (`local` = box in the mesh's own units).
+  `scene.glb` itself is unchanged.
