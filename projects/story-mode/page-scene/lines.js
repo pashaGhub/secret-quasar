@@ -96,5 +96,11 @@ export const CREDITS = {
       role: 'Story Mode designer',
       links: [{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/pavel-sucharev/' }],
     },
+    {
+      key: 'louisgamedev',
+      name: 'LouisGameDev',
+      role: 'Contributor / developer',
+      links: [{ label: 'Twitch', href: 'https://www.twitch.tv/louisgamedev/about' }],
+    },
   ],
 };

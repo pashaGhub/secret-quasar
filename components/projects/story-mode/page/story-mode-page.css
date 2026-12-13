@@ -615,16 +615,13 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 40%;
-  filter: brightness(0.72) saturate(0.92);
+  /* the upload's own YouTube thumbnail, shown as it is */
   transition: filter 0.4s ease, scale 0.8s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 .smp-play-veil {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(closest-side at 50% 50%, rgba(255, 150, 60, 0.1), transparent),
-    radial-gradient(120% 90% at 50% 45%, transparent 45%, rgba(7, 6, 10, 0.78) 100%);
+  background: radial-gradient(closest-side at 50% 50%, rgba(255, 150, 60, 0.1), transparent);
 }
 .smp-play-sigil {
   position: relative;
@@ -638,7 +635,7 @@
 .smp-sigil-inner { fill: none; stroke: rgba(255, 171, 94, 0.35); stroke-width: 1; }
 .smp-sigil-play { fill: var(--smp-gold); stroke: var(--smp-gold); stroke-width: 1.5; stroke-linejoin: round; }
 .smp-play:hover .smp-play-poster,
-.smp-play:focus-visible .smp-play-poster { filter: brightness(0.86) saturate(1); scale: 1.02; }
+.smp-play:focus-visible .smp-play-poster { filter: brightness(1.06); scale: 1.02; }
 .smp-play:hover .smp-play-sigil,
 .smp-play:focus-visible .smp-play-sigil {
   scale: 1.06;
@@ -1115,6 +1112,8 @@
   z-index: 2;
   width: var(--cw);
   aspect-ratio: 290 / 40;
+  /* the quad's size, always: lettering taller than it grows upward (flex-end), the foot stays on the frame's foot */
+  min-height: 0;
   margin: 0;
   transform-origin: 0 0;
   display: flex;
@@ -1165,6 +1164,19 @@
 .smp-page[data-smp-stage="on"] .smp-role { font: italic 400 calc(var(--cw) * 0.0112) / 1.2 var(--smp-serif); color: rgba(232, 220, 200, 0.85); }
 .smp-page[data-smp-stage="on"] .smp-person-links { flex-wrap: nowrap; gap: 0 calc(var(--cw) * 0.014); margin-top: 0; }
 .smp-page[data-smp-stage="on"] .smp-credit-link { font-size: calc(var(--cw) * 0.0092); letter-spacing: 0.14em; padding: 0.4em 0; white-space: nowrap; }
+/* contributors without a character in the scene (third name on): a row of their own, centred under the pair, in
+   the pair's lettering: the name, then role · links on one line. The sign grows upward to fit (min-height: 0) */
+.smp-page[data-smp-stage="on"] .smp-person:nth-child(n + 3) {
+  grid-column: 1 / -1;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: calc(var(--cw) * 0.008);
+  margin-top: calc(var(--cw) * 0.006);
+}
+.smp-page[data-smp-stage="on"] .smp-person:nth-child(n + 3) .smp-name { grid-column: 1 / -1; }
+.smp-page[data-smp-stage="on"] .smp-person:nth-child(n + 3) .smp-person-links { flex-direction: row; align-items: baseline; gap: 0 calc(var(--cw) * 0.008); }
+.smp-page[data-smp-stage="on"] .smp-person:nth-child(n + 3) .smp-person-links::before { content: "·"; font-size: calc(var(--cw) * 0.0112); color: rgba(255, 194, 122, 0.7); }
 /* the way home stays in the top left corner of the screen through the whole walk (the hero's own back link,
    the same destination, steps aside for it) */
 .smp-page[data-smp-stage="on"] .smp-credits .smp-home {
@@ -1249,6 +1261,10 @@
 .smp-page[data-smp-portrait="on"] .smp-credits-sign .smp-envoi::after { width: 80%; margin: calc(var(--cw) * 0.03) auto; }
 .smp-page[data-smp-portrait="on"] .smp-people { width: 100%; }
 .smp-page[data-smp-portrait="on"] .smp-person { gap: calc(var(--cw) * 0.008); }
+/* a contributor's row (third name on): spaced for the phone's larger lettering */
+.smp-page[data-smp-portrait="on"] .smp-person:nth-child(n + 3) { column-gap: calc(var(--cw) * 0.025); margin-top: calc(var(--cw) * 0.02); }
+.smp-page[data-smp-portrait="on"] .smp-person:nth-child(n + 3) .smp-person-links { gap: 0 calc(var(--cw) * 0.025); }
+.smp-page[data-smp-portrait="on"] .smp-person:nth-child(n + 3) .smp-person-links::before { font-size: calc(var(--cw) * 0.038); }
 .smp-page[data-smp-portrait="on"] .smp-name { font-size: calc(var(--cw) * 0.044); letter-spacing: 0.03em; }
 .smp-page[data-smp-portrait="on"] .smp-role { font-size: calc(var(--cw) * 0.038); }
 .smp-page[data-smp-portrait="on"] .smp-person-links { flex-direction: column; align-items: center; gap: 0; }
@@ -1268,6 +1284,7 @@
   .smp-page[data-smp-stage="on"] .smp-sound-hint { display: none !important; }
   .smp-page[data-smp-stage="on"] .smp-name { font-size: calc(var(--cw) * 0.022); }
   .smp-page[data-smp-stage="on"] .smp-role { font-size: calc(var(--cw) * 0.0155); }
+  .smp-page[data-smp-stage="on"] .smp-person:nth-child(n + 3) .smp-person-links::before { font-size: calc(var(--cw) * 0.0155); }
   .smp-page[data-smp-stage="on"] .smp-credit-link { font-size: calc(var(--cw) * 0.0145); padding: 0.5em 0.2em; }
 }
 

@@ -13,7 +13,8 @@ export type Project = {
   description: string;
   links: { repo?: string; site?: string };
   poster: { src: string; width: number; height: number; alt: string };
-  video?: { youtubeId: string; title: string };
+  /** `poster` is the upload's own YouTube thumbnail, saved locally so nothing loads from YouTube before play. */
+  video?: { youtubeId: string; title: string; poster: { src: string; width: number; height: number } };
   /** Has a detail page at /<slug>. */
   hasPage: boolean;
 };
@@ -40,10 +41,14 @@ export const PROJECTS: readonly Project[] = [
       height: 1230,
       alt: "Story Mode: the Wise Old Man reads from a glowing tome",
     },
-    // PLACEHOLDER video: z_b4tucWzSw is not the Story Mode video. When the real one is uploaded,
-    // replace `youtubeId` below and check `title` against the real upload's title (it is the
-    // caption, the play button's label and the iframe title).
-    video: { youtubeId: "z_b4tucWzSw", title: "Story Mode in Old School RuneScape" },
+    // `title` matches the YouTube upload's title (it is the caption, the play button's label and
+    // the iframe title); keep them in step when the video changes.
+    video: {
+      youtubeId: "rWru5VSaTCw",
+      title: "OSRS, but every NPC talks | Story Mode (Natural Speech + ElevenLabs)",
+      // i.ytimg.com/vi/<id>/maxresdefault.jpg; replace it together with `youtubeId`
+      poster: { src: "/projects/story-mode/video-poster.jpg", width: 1280, height: 720 },
+    },
     hasPage: true,
   },
   {
