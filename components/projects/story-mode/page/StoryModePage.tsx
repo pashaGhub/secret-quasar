@@ -248,7 +248,7 @@ function Arrow({ className = "" }: { className?: string }) {
 /** A creator's name, linked to their page when the list has a safe link. */
 export default function StoryModePage({ project }: { project: Project }) {
   const back = `/#${project.sectionId}`;
-  const { title, tagline, video, poster } = project;
+  const { title, tagline, video } = project;
 
   return (
     <main id="main" className="smp-page sm-section">
@@ -328,7 +328,7 @@ export default function StoryModePage({ project }: { project: Project }) {
                   </svg>
                   <span className="smp-corner smp-corner-bl" aria-hidden="true" />
                   <span className="smp-corner smp-corner-br" aria-hidden="true" />
-                  <StoryVideo youtubeId={video.youtubeId} title={video.title} poster={poster} />
+                  <StoryVideo youtubeId={video.youtubeId} title={video.title} poster={video.poster} />
                 </div>
               </figure>
             </div>

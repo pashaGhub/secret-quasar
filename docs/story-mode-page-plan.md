@@ -92,7 +92,7 @@ Use `Reveal.tsx` (`data-reveal`) on the window, each `section` and the colophon:
   It is always present and works with or without JS.
 - **Placeholder**: `z_b4tucWzSw` is not the Story Mode video. Swap `youtubeId` in `projects/index.ts` when it is
   uploaded. Later, add a 1280×720 still from the real video as `public/projects/story-mode/video-poster.jpg`
-  and point `video.poster` at it. Until then, poster.jpg is used.
+  and point `video.poster` at it. Until then, poster.jpg is used. (Done 2026-12-13, see the end of this plan.)
 - **IP note**: the poster and the video show OSRS game imagery, which is Jagex IP (the same situation
   docs/story-mode-plan.md notes). It is fine for a non-commercial portfolio. Revisit this if the site goes commercial.
 
@@ -198,7 +198,7 @@ credit numbers or prices, don't claim "most realistic", and no install steps.
 - [ ] Reduced motion (DevTools emulation): the ambient layer is static, with no reveal or glow animation.
 - [ ] WebGL2 disabled (e.g. Chrome `--disable-webgl2` or a stubbed `hasWebGL2`): CSS glow only, no errors in the console.
 - [ ] 360 / 768 / 1280 px: no horizontal scroll, the drop cap aligns, marginalia are inline or in the margin as specified, and there are no boxed tiles anywhere.
-- [ ] Swapping the video: change `youtubeId` in `projects/index.ts` and check `video.title` against the real upload's title.
+- [x] Swapping the video: change `youtubeId` in `projects/index.ts` and check `video.title` against the real upload's title.
 - [ ] Clean up build output and test artefacts. Do not commit (the orchestrator handles git).
 
 ## Results (build, 2026-12-04)
@@ -789,3 +789,12 @@ spell moved with it; the first conversation cycle waits for Aggie's spell and op
 conjuring cackle ends (no double laugh); overhead lines fade when their speaker leaves the frame; a denser calm
 shimmer (glints twinkle more often, 120 motes instead of 46); a quicker hand raise; a readable sound hint (0.8 rem);
 the AudioContext is suspended when the page is left. Rechecked at 1440 x 900; lint and build pass.
+
+Real video and a third creator (2026-12-13): the video is now `rWru5VSaTCw`, its `title` the upload's own ("OSRS,
+but every NPC talks | Story Mode (Natural Speech + ElevenLabs)"). `video.poster` is the upload's YouTube thumbnail
+(maxresdefault, 1280 × 720), saved as `public/projects/story-mode/video-poster.jpg` so nothing is fetched from
+YouTube before play; it is shown unfiltered (no dimming, no vignette). LouisGameDev (Contributor / developer, links
+to Twitch) joins the credits: in `creators.json` for the home band and in `CREDITS` for the page. He has no character
+in the scene, so on the stage he gets a centred row under the pair, the name in the same lettering, then
+"role · links" on one line. The sign keeps its quad's height (`min-height: 0`) and taller lettering grows upward,
+so its foot stays on the frame's foot. Checked at 1440 x 900, 812 x 375 and 375 x 812; lint and build pass.
